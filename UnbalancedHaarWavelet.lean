@@ -6,6 +6,7 @@ import UnbalancedHaarWavelet.HaarWaveletsDefinition
 import UnbalancedHaarWavelet.HaarWaveletsInducedBinaryGrid
 import UnbalancedHaarWavelet.HaarWavelets_def_Martingale
 import UnbalancedHaarWavelet.HaarWaveletsUnconditionalBasis
+import UnbalancedHaarWavelet.HaarWaveletsCoeffs
 
 /-!
 Convenience umbrella import for the full Unbalanced Haar development.
