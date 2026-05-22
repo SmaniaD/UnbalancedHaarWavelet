@@ -1,5 +1,5 @@
 name = "UnbalancedHaarWavelet"
-version = "0.1.2"
+version = "0.1.3"
 keywords = ["math"]
 defaultTargets = ["UnbalancedHaarWavelet"]
  
@@ -24,7 +24,7 @@ rev = "v0.1.0"
 [[require]]
 name = "UnconditionalSchauderBasis"
 git = "https://github.com/SmaniaD/UnconditionalSchauderBasis.git"
-rev = "v0.1.0"
+rev = "v0.1.3"
 
 [[lean_lib]]
 name = "UnbalancedHaarWavelet"

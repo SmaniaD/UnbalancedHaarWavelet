@@ -345,6 +345,74 @@ theorem FullHaarSystem.hasFiniteSignBound_of_memLp
       rw [hnorm_plain]
 
 /--
+Finite-sign control for the full Haar family with its natural abstract index
+`F.Index`.
+-/
+theorem FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp
+    {α : Type*} [MeasurableSpace α]
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p : ENNReal) [Fact (1 ≤ p)]
+    (hp_one : 1 < p) (hfin : p ≠ ⊤)
+    (hC : 0 ≤ Burkholder.pStar p.toReal - 1)
+    (hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ) :
+    HasFiniteSignBound (𝕜 := ℝ)
+      (fullHaarLpFamily G F p hmem)
+      (Burkholder.pStar p.toReal - 1) := by
+  classical
+  intro s a ε hε
+  let plainFun : α → ℝ := fun x => ∑ i ∈ s, a i * F.function G i x
+  let signFun : α → ℝ := fun x => ∑ i ∈ s, (ε i * a i) * F.function G i x
+  let xFam : F.Index → FullHaarLpSpace G p := fullHaarLpFamily G F p hmem
+  have hε_abs : ∀ i, i ∈ s → |ε i| ≤ 1 := by
+    intro i hi
+    rcases hε i hi with h | h <;> simp [h]
+  have hplain_mem : MeasureTheory.MemLp plainFun p G.μ := by
+    dsimp [plainFun]
+    exact MeasureTheory.memLp_finsetSum s (fun i _ => (hmem i).const_smul (a i))
+  have hsign_mem : MeasureTheory.MemLp signFun p G.μ := by
+    dsimp [signFun]
+    exact MeasureTheory.memLp_finsetSum s (fun i _ => (hmem i).const_smul (ε i * a i))
+  have hnorm_plain :
+      ‖∑ i ∈ s, a i • xFam i‖ =
+        ENNReal.toReal (MeasureTheory.eLpNorm plainFun p G.μ) := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i) hmem a]
+    exact MeasureTheory.Lp.norm_toLp _ hplain_mem
+  have hnorm_signed :
+      ‖∑ i ∈ s, (ε i * a i) • xFam i‖ =
+        ENNReal.toReal (MeasureTheory.eLpNorm signFun p G.μ) := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i) hmem
+      (fun i => ε i * a i)]
+    exact MeasureTheory.Lp.norm_toLp _ hsign_mem
+  have heLp :
+      MeasureTheory.eLpNorm signFun p G.μ ≤
+        ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+          MeasureTheory.eLpNorm plainFun p G.μ := by
+    simpa [plainFun, signFun] using
+      FullHaarSystem.eLpNorm_finite_sum_le_Burkholder G F p hp_one hfin s a ε hε_abs
+  have hreal :
+      ENNReal.toReal (MeasureTheory.eLpNorm signFun p G.μ)
+        ≤ (Burkholder.pStar p.toReal - 1) *
+          ENNReal.toReal (MeasureTheory.eLpNorm plainFun p G.μ) := by
+    have htop :
+        ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+            MeasureTheory.eLpNorm plainFun p G.μ ≠ ⊤ :=
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top hplain_mem.eLpNorm_ne_top
+    exact by
+      simpa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
+        ENNReal.toReal_mono htop heLp
+  calc
+    ‖∑ i ∈ s, (ε i * a i) • fullHaarLpFamily G F p hmem i‖
+        = ‖∑ i ∈ s, (ε i * a i) • xFam i‖ := by rfl
+    _ = ENNReal.toReal (MeasureTheory.eLpNorm signFun p G.μ) := hnorm_signed
+    _ ≤ (Burkholder.pStar p.toReal - 1) *
+          ENNReal.toReal (MeasureTheory.eLpNorm plainFun p G.μ) := hreal
+    _ = (Burkholder.pStar p.toReal - 1) *
+          ‖∑ i ∈ s, a i • xFam i‖ := by rw [hnorm_plain]
+    _ = (Burkholder.pStar p.toReal - 1) *
+          ‖∑ i ∈ s, a i • fullHaarLpFamily G F p hmem i‖ := by rfl
+
+/--
 Complex finite-sign control for the complexified full Haar family.
 
 The intended proof splits complex coefficients into real and imaginary parts,
@@ -888,6 +956,31 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound
     UnconditionalCriterion.exists_unconditionalSchauderBasis_of_finiteSignBound
       x hx_dense hx_ne C hC h_sign
 
+/--
+Abstract-index version of the generic final step.
+
+If the full Haar family indexed by `F.Index` has dense span, no zero vectors,
+and a finite-sign bound, then it is an unconditional Schauder basis with
+abstract index `F.Index`.
+-/
+theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
+  {α : Type*} [MeasurableSpace α]
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p : ENNReal)
+  [Fact (1 ≤ p)]
+    (x : F.Index → FullHaarLpSpace G p)
+    (hx_dense : HasDenseSpan (𝕜 := ℝ) x)
+    (hx_ne : ∀ i, x i ≠ 0)
+    (C : ℝ)
+    (hC : 0 ≤ C)
+    (h_sign : HasFiniteSignBound (𝕜 := ℝ) x C) :
+    ∃ b : UnconditionalSchauderBasisAbstractIndex ℝ F.Index (FullHaarLpSpace G p),
+      b.basis = x := by
+  exact
+    UnconditionalCriterion.exists_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
+      x hx_dense hx_ne C hC h_sign
+
 /-- Complex-valued version of the generic final step. -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Complex
   {α : Type*} [MeasurableSpace α]
@@ -907,6 +1000,49 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Comp
   exact
     UnconditionalCriterion.exists_unconditionalSchauderBasis_of_finiteSignBound
       x hx_dense hx_ne C hC h_sign
+
+/--
+The full real Haar family, with its natural abstract index `F.Index`, is an
+unconditional Schauder basis of `L^p`, for `1 < p < ∞`.
+-/
+theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_BurkholderSignBound_Real
+  {α : Type*} [MeasurableSpace α]
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p : ENNReal)
+  [Fact (1 ≤ p)]
+    (hp_one : 1 < p)
+    (hp_top : p < ⊤) :
+    ∃ b : UnconditionalSchauderBasisAbstractIndex ℝ F.Index (FullHaarLpSpace G p),
+      b.basis =
+        fullHaarLpFamily G F p (fun i => FullHaarSystem.memLp_function G F p i) := by
+  let hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ :=
+    FullHaarSystem.memLp_function G F p
+  have hfin : p ≠ ⊤ := ne_of_lt hp_top
+  have hp_one_real : 1 < p.toReal := by
+    exact (ENNReal.toReal_lt_toReal (by simp) hfin).2 hp_one
+  have hC : 0 ≤ Burkholder.pStar p.toReal - 1 := by
+    have hpstar_ge_one : 1 ≤ Burkholder.pStar p.toReal := by
+      calc
+        1 ≤ p.toReal := le_of_lt hp_one_real
+        _ ≤ Burkholder.pStar p.toReal := by
+          simp [Burkholder.pStar, Majorants.pStar]
+    linarith
+  let x : F.Index → FullHaarLpSpace G p := fullHaarLpFamily G F p hmem
+  have hx_ne : ∀ i, x i ≠ 0 := by
+    intro i
+    simpa [x] using FullHaarSystem.toLp_function_ne_zero G F p hmem i
+  have hx_dense : HasDenseSpan (𝕜 := ℝ) x := by
+    rw [HasDenseSpan]
+    simpa [x] using
+      (dense_iff_closure_eq.mp (fullHaarFamily_dense G F p hfin hmem))
+  have h_sign : HasFiniteSignBound (𝕜 := ℝ) x (Burkholder.pStar p.toReal - 1) := by
+    simpa [x] using
+      FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp G F p hp_one hfin hC hmem
+  rcases
+    (exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
+      G F p x hx_dense hx_ne (Burkholder.pStar p.toReal - 1) hC h_sign) with ⟨b, hb⟩
+  exact ⟨b, by simpa [x, hmem] using hb⟩
 
 /--
     Final result proving that the full Haar system can be rearranged into an unconditional Schauder basis
