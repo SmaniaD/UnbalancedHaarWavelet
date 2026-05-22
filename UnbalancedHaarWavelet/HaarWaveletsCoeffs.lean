@@ -483,6 +483,32 @@ theorem FullHaarSystem.lpPairingFunctional_toLp
   simp [hxg, hxi]
 
 /--
+The concrete Haar coefficient is a bounded linear functional on `L¹`.
+
+This is the `L¹`-`L∞` pairing with the Haar function `φ_i`, divided by
+`‖φ_i‖₂²`.
+-/
+def FullHaarSystem.coeffFunctionalL1
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (i : F.Index) :
+    FullHaarLpSpace G 1 →L[ℝ] ℝ :=
+  (F.indexL2NormSq G i)⁻¹ • F.lpPairingFunctional G 1 (⊤ : ENNReal) i
+
+/-- On representatives, the bounded `L¹` coefficient functional is `F.coeff`. -/
+theorem FullHaarSystem.coeffFunctionalL1_toLp
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (f : α → ℝ) (hf : MemLp f 1 G.μ) (i : F.Index) :
+    F.coeffFunctionalL1 G i (hf.toLp f) = F.coeff G f i := by
+  rw [FullHaarSystem.coeffFunctionalL1]
+  simp only [ContinuousLinearMap.smul_apply]
+  rw [F.lpPairingFunctional_toLp G 1 (⊤ : ENNReal) f hf i]
+  rw [FullHaarSystem.coeff]
+  rw [div_eq_mul_inv]
+  ring
+
+/--
 If a full-Haar `Lp` expansion with coefficients `a` converges to `f`, then those coefficients
 are exactly the concrete formulas `∫ f φ_i / ‖φ_i‖₂²`.
 -/
