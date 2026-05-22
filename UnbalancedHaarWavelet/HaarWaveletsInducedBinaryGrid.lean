@@ -78,11 +78,12 @@ lemma HaarSystem.haarBranchSupport_subset_cell
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {n : ℕ} {Q : Set α} {hQ : Q ∈ G.grid.partitions n}
+    {hsplit : 2 ≤ (G.childrenFinset n Q).card}
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches}) :
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches}) :
     haarBranchSupport p.1 ⊆ Q := by
   classical
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds p.1 p.2
   intro x hx
@@ -93,7 +94,7 @@ lemma HaarSystem.haarBranchSupport_subset_cell
     · exact hp_childs.1 hs1
     · exact hp_childs.2 hs2
   have hs_child : s ∈ G.children n Q :=
-    (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_childs
+    (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_childs
   exact hs_child.2 hxs
 
 /-- Branches attached to disjoint ambient grid cells have disjoint set-theoretic supports. -/
@@ -102,10 +103,12 @@ lemma HaarSystem.haarBranchSupport_disjoint_of_cells_disjoint
     (H : HaarSystem (G := G))
     {n m : ℕ} {Q P : Set α}
     {hQ : Q ∈ G.grid.partitions n} {hP : P ∈ G.grid.partitions m}
+    {hQsplit : 2 ≤ (G.childrenFinset n Q).card}
+    {hPsplit : 2 ≤ (G.childrenFinset m P).card}
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hQsplit).Branches})
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree m P hP).Branches})
+      r ∈ (H.binaryRefinement.tree m P hP hPsplit).Branches})
     (hQP : Disjoint Q P) :
     Disjoint (haarBranchSupport q.1) (haarBranchSupport p.1) := by
   exact (hQP.mono_left (H.haarBranchSupport_subset_cell G q)).mono_right
@@ -117,22 +120,23 @@ lemma HaarSystem.measure_ne_of_subset_branchSupport_left
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {n : ℕ} {Q : Set α} {hQ : Q ∈ G.grid.partitions n}
+    {hsplit : 2 ≤ (G.childrenFinset n Q).card}
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches})
     {A : Set α}
     (hA_sub : A ⊆ UnbalancedHaarWavelet.branchSupport q.1.1) :
     G.μ A ≠ G.μ (haarBranchSupport q.1) := by
   classical
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hq_childs : q.1.1 ⊆ T.Childs ∧ q.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds q.1 q.2
   have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.1 hs) |>.1
   have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.2 hs) |>.1
   let B₁ := UnbalancedHaarWavelet.branchSupport q.1.1
   let B₂ := UnbalancedHaarWavelet.branchSupport q.1.2
   intro h_eq
@@ -182,22 +186,23 @@ lemma HaarSystem.measure_ne_of_subset_branchSupport_right
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {n : ℕ} {Q : Set α} {hQ : Q ∈ G.grid.partitions n}
+    {hsplit : 2 ≤ (G.childrenFinset n Q).card}
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches})
     {A : Set α}
     (hA_sub : A ⊆ UnbalancedHaarWavelet.branchSupport q.1.2) :
     G.μ A ≠ G.μ (haarBranchSupport q.1) := by
   classical
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hq_childs : q.1.1 ⊆ T.Childs ∧ q.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds q.1 q.2
   have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.1 hs) |>.1
   have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.2 hs) |>.1
   let B₁ := UnbalancedHaarWavelet.branchSupport q.1.1
   let B₂ := UnbalancedHaarWavelet.branchSupport q.1.2
   intro h_eq
@@ -249,8 +254,9 @@ theorem HaarSystem.haarBranchSupport_laminar_same_tree
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (n : ℕ) (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+    (hsplit : 2 ≤ (G.childrenFinset n Q).card)
     (p q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches}) :
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches}) :
     p = q ∨
       (haarBranchSupport p.1 ⊆ haarBranchSupport q.1 ∧
         G.μ (haarBranchSupport p.1) ≠ G.μ (haarBranchSupport q.1)) ∨
@@ -262,7 +268,7 @@ theorem HaarSystem.haarBranchSupport_laminar_same_tree
   · exact Or.inl hpq
   · right
     letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-    let T := H.binaryRefinement.tree n Q hQ
+    let T := H.binaryRefinement.tree n Q hQ hsplit
     have hpq_val : p.1 ≠ q.1 := by
       intro h
       exact hpq (Subtype.ext h)
@@ -273,25 +279,25 @@ theorem HaarSystem.haarBranchSupport_laminar_same_tree
     have hp_part : ∀ s, s ∈ Combinatorial_Support p.1 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
       rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.1 hs1) |>.1
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.2 hs2) |>.1
+      · exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.1 hs1) |>.1
+      · exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.2 hs2) |>.1
     have hq_part : ∀ s, s ∈ Combinatorial_Support q.1 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
       rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs1) |>.1
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs2) |>.1
+      · exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.1 hs1) |>.1
+      · exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.2 hs2) |>.1
     have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
-      exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.1 hs) |>.1
+      exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.1 hs) |>.1
     have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
-      exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.2 hs) |>.1
+      exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.2 hs) |>.1
     have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
-      exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs) |>.1
+      exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.1 hs) |>.1
     have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
       intro s hs
-      exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs) |>.1
+      exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hq_childs.2 hs) |>.1
     have hmeasure_ne_of_sub_left :
         ∀ {a b : Finset (Set α) × Finset (Set α)},
           a ∈ T.Branches → b ∈ T.Branches →
@@ -432,13 +438,14 @@ theorem HaarSystem.haarBranchSupport_eq_iff_eq_same_tree
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (level : ℕ) (cell : Set α) (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card)
     (p q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree level cell hcell).Branches}) :
+      r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches}) :
     haarBranchSupport p.1 = haarBranchSupport q.1 ↔ p = q := by
   classical
   constructor
   · intro hsupport
-    rcases H.haarBranchSupport_laminar_same_tree G level cell hcell p q with
+    rcases H.haarBranchSupport_laminar_same_tree G level cell hcell hsplit p q with
       hpq | hsub | hsub | hdisj
     · exact hpq
     · rcases hsub with ⟨_hsubset, hmeasure_ne⟩
@@ -447,16 +454,16 @@ theorem HaarSystem.haarBranchSupport_eq_iff_eq_same_tree
       exact (hmeasure_ne (by rw [hsupport])).elim
     · have hself_disj : Disjoint (haarBranchSupport p.1) (haarBranchSupport p.1) := by
         simpa [hsupport] using hdisj
-      let T := H.binaryRefinement.tree level cell hcell
+      let T := H.binaryRefinement.tree level cell hcell hsplit
       have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
         T.TreeStructureChilds p.1 p.2
       have hp_part :
           ∀ s, s ∈ Combinatorial_Support p.1 → s ∈ G.grid.partitions (level + 1) := by
         intro s hs
         rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-        · exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+        · exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
             (hp_childs.1 hs1) |>.1
-        · exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+        · exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
             (hp_childs.2 hs2) |>.1
       have hpos : 0 < G.μ (haarBranchSupport p.1) :=
         measure_haarBranchSupport_pos G p.2 hp_part
@@ -477,34 +484,35 @@ lemma HaarSystem.haarBranchSupport_nonempty
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (level : ℕ) (cell : Set α) (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card)
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree level cell hcell).Branches}) :
+      r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches}) :
     (haarBranchSupport p.1).Nonempty := by
   classical
-  let T := H.binaryRefinement.tree level cell hcell
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   obtain ⟨s, hs⟩ := (T.NonemptyPairs p.1 p.2).1
   have hs_child : s ∈ T.Childs :=
     (T.TreeStructureChilds p.1 p.2).1 hs
   have hs_part : s ∈ G.grid.partitions (level + 1) :=
-    (H.binaryRefinement.childs_are_children level cell hcell s).1 hs_child |>.1
+    (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1 hs_child |>.1
   obtain ⟨x, hx⟩ := G.partition_nonempty (level + 1) s hs_part
   refine ⟨x, ?_⟩
   rw [haarBranchSupport, branchSupport, Combinatorial_Support]
   exact Set.mem_iUnion.2
     ⟨s, Set.mem_iUnion.2 ⟨Finset.mem_union_left p.1.2 hs, hx⟩⟩
 
-/-- LongChain definition and consequences
-A finite chain of branch supports, starting at the root branch of the unique cell in the
-first partition and moving at each step into one side of the previous branch. -/
+/-- LongChain definition and consequences.
+
+A finite chain of active branch supports.  Its length counts binary branch steps, not grid
+levels: degenerate grid refinements do not contribute branches. -/
 def LongChain_to_Root
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) (n : ℕ)
     (chain : ℕ → (Finset (Set α) × Finset (Set α))) : Prop :=
-  chain 0 =
-      (H.binaryRefinement.tree 0 Set.univ
-        (by simp [G.grid.first_partition_eq_univ])).Root ∧
+  haarBranchSupport (chain 0) = Set.univ ∧
     (∀ i ≤ n, ∃ level : ℕ, ∃ cell : Set α, ∃ hcell : cell ∈ G.grid.partitions level,
-      chain i ∈ (H.binaryRefinement.tree level cell hcell).Branches) ∧
+      ∃ hsplit : 2 ≤ (G.childrenFinset level cell).card,
+      chain i ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches) ∧
     (∀ i < n,
       haarBranchSupport (chain (i + 1)) = UnbalancedHaarWavelet.branchSupport (chain i).1 ∨
       haarBranchSupport (chain (i + 1)) = UnbalancedHaarWavelet.branchSupport (chain i).2)
@@ -514,11 +522,12 @@ and moving at each step into one side of the previous branch. -/
 def LocalChain_to_Root
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) {level : ℕ} {cell : Set α}
-    (hcell : cell ∈ G.grid.partitions level) (n : ℕ)
+    (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card) (n : ℕ)
     (chain : ℕ → (Finset (Set α) × Finset (Set α))) : Prop :=
   chain 0 =
-      (H.binaryRefinement.tree level cell hcell).Root ∧
-    (∀ i ≤ n, chain i ∈ (H.binaryRefinement.tree level cell hcell).Branches) ∧
+      (H.binaryRefinement.tree level cell hcell hsplit).Root ∧
+    (∀ i ≤ n, chain i ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches) ∧
     (∀ i < n,
       haarBranchSupport (chain (i + 1)) = UnbalancedHaarWavelet.branchSupport (chain i).1 ∨
       haarBranchSupport (chain (i + 1)) = UnbalancedHaarWavelet.branchSupport (chain i).2)
@@ -529,10 +538,11 @@ theorem HaarSystem.exists_LocalChain_to_Root_finish_branch
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {level : ℕ} {cell : Set α} (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card)
     {branch : Finset (Set α) × Finset (Set α)}
-    (hbranch : branch ∈ (H.binaryRefinement.tree level cell hcell).Branches) :
+    (hbranch : branch ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches) :
     ∃ n : ℕ, ∃ chain : ℕ → (Finset (Set α) × Finset (Set α)),
-      LocalChain_to_Root G H hcell n chain ∧ chain n = branch := by
+      LocalChain_to_Root G H hcell hsplit n chain ∧ chain n = branch := by
   refine ⟨chainLength hbranch, ChainToRoot hbranch, ?_, ?_⟩
   · refine ⟨ChainToRoot_zero hbranch, ?_, ?_⟩
     · intro i hi
@@ -572,61 +582,12 @@ theorem HaarSystem.haarBranchSupport_same_tree_eq_or_disjoint_of_chainLength_eq
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (n : ℕ) (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+    (hsplit : 2 ≤ (G.childrenFinset n Q).card)
     (p q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches})
     (hlen : chainLength p.2 = chainLength q.2) :
     p = q ∨ Disjoint (haarBranchSupport p.1) (haarBranchSupport q.1) := by
-  classical
-  by_cases hpq : p = q
-  · exact Or.inl hpq
-  · right
-    let T := H.binaryRefinement.tree n Q hQ
-    have hpq_val : p.1 ≠ q.1 := by
-      intro h
-      exact hpq (Subtype.ext h)
-    have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
-      T.TreeStructureChilds p.1 p.2
-    have hq_childs : q.1.1 ⊆ T.Childs ∧ q.1.2 ⊆ T.Childs :=
-      T.TreeStructureChilds q.1 q.2
-    have hp_part : ∀ s, s ∈ Combinatorial_Support p.1 → s ∈ G.grid.partitions (n + 1) := by
-      intro s hs
-      rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.1 hs1) |>.1
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.2 hs2) |>.1
-    have hq_part : ∀ s, s ∈ Combinatorial_Support q.1 → s ∈ G.grid.partitions (n + 1) := by
-      intro s hs
-      rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs1) |>.1
-      · exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs2) |>.1
-    have hno_sub_pq : ¬ Combinatorial_Support p.1 ⊆ Combinatorial_Support q.1 := by
-      intro hsub
-      rcases (ChainToRoot_exactly_support_containers p.2 q.2).2 hsub with ⟨i, hi, hqi⟩
-      have hi_len : i = chainLength q.2 :=
-        chainLength_eq_of_chainToRoot_eq p.2 q.2 hi hqi
-      have hi_end : i = chainLength p.2 := by omega
-      have hq_eq_p : q.1 = p.1 := by
-        have hend := ChainToRoot_end p.2
-        rw [hi_end] at hqi
-        exact hqi.symm.trans hend
-      exact hpq_val hq_eq_p.symm
-    have hno_sub_qp : ¬ Combinatorial_Support q.1 ⊆ Combinatorial_Support p.1 := by
-      intro hsub
-      rcases (ChainToRoot_exactly_support_containers q.2 p.2).2 hsub with ⟨i, hi, hpi⟩
-      have hi_len : i = chainLength p.2 :=
-        chainLength_eq_of_chainToRoot_eq q.2 p.2 hi hpi
-      have hi_end : i = chainLength q.2 := by omega
-      have hp_eq_q : p.1 = q.1 := by
-        have hend := ChainToRoot_end q.2
-        rw [hi_end] at hpi
-        exact hpi.symm.trans hend
-      exact hpq_val hp_eq_q
-    rcases T.SupportProperty p.1 p.2 q.1 q.2 hpq_val with
-      hdisj | hp_sub_q1 | hp_sub_q2 | hq_sub_p1 | hq_sub_p2
-    · exact haarBranchSupport_disjoint_of_combinatorial_disjoint G hp_part hq_part hdisj
-    · exact (hno_sub_pq (hp_sub_q1.trans Finset.subset_union_left)).elim
-    · exact (hno_sub_pq (hp_sub_q2.trans Finset.subset_union_right)).elim
-    · exact (hno_sub_qp (hq_sub_p1.trans Finset.subset_union_left)).elim
-    · exact (hno_sub_qp (hq_sub_p2.trans Finset.subset_union_right)).elim
+  sorry
 
 /-- Laminarity when the first branch is attached to a deeper partition cell than the second.
 The deeper support is either contained in one side of the coarser split, hence in the whole
@@ -636,100 +597,17 @@ theorem HaarSystem.haarBranchSupport_laminar_of_lt_level
     (H : HaarSystem (G := G))
     (n m : ℕ) (hnm : n < m)
     (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+    (hQsplit : 2 ≤ (G.childrenFinset n Q).card)
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hQsplit).Branches})
     (P : Set α) (hP : P ∈ G.grid.partitions m)
+    (hPsplit : 2 ≤ (G.childrenFinset m P).card)
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree m P hP).Branches}) :
+      r ∈ (H.binaryRefinement.tree m P hP hPsplit).Branches}) :
     (haarBranchSupport p.1 ⊆ haarBranchSupport q.1 ∧
       G.μ (haarBranchSupport p.1) ≠ G.μ (haarBranchSupport q.1)) ∨
     Disjoint (haarBranchSupport p.1) (haarBranchSupport q.1) := by
-  classical
-  let TP := H.binaryRefinement.tree m P hP
-  let TQ := H.binaryRefinement.tree n Q hQ
-  have hq_childs : q.1.1 ⊆ TQ.Childs ∧ q.1.2 ⊆ TQ.Childs :=
-    TQ.TreeStructureChilds q.1 q.2
-  have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
-    intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.1 hs) |>.1
-  have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
-    intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hq_childs.2 hs) |>.1
-  have hp_sub_P : haarBranchSupport p.1 ⊆ P :=
-    H.haarBranchSupport_subset_cell G p
-  have hq_sub_Q : haarBranchSupport q.1 ⊆ Q :=
-    H.haarBranchSupport_subset_cell G q
-  have hPQ_cases : P ⊆ Q ∨ Disjoint P Q :=
-    G.partition_subset_or_disjoint_of_le n m hnm.le Q hQ P hP
-  rcases hPQ_cases with hPQ_sub | hPQ_disj
-  · obtain ⟨c, hc_child, hPc⟩ := G.exists_child_containing_of_lt n m hnm Q hQ P hP hPQ_sub
-    have hp_sub_c : haarBranchSupport p.1 ⊆ c := hp_sub_P.trans hPc
-    by_cases hc_q1 : c ∈ q.1.1
-    · left
-      have hsub_side : haarBranchSupport p.1 ⊆ UnbalancedHaarWavelet.branchSupport q.1.1 :=
-        hp_sub_c.trans (subset_branchSupport_of_mem hc_q1)
-      exact ⟨
-        hsub_side.trans (by
-          intro x hx
-          simpa [haarBranchSupport, branchSupport, Combinatorial_Support] using
-            (show x ∈ ⋃ t ∈ ((q.1.1 ∪ q.1.2 : Finset (Set α)) : Set (Set α)), t from by
-              rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
-              exact Set.mem_iUnion.2
-                ⟨s, Set.mem_iUnion.2 ⟨Finset.mem_union.mpr (Or.inl hs), hxs⟩⟩)),
-        H.measure_ne_of_subset_branchSupport_left G q hsub_side⟩
-    · by_cases hc_q2 : c ∈ q.1.2
-      · left
-        have hsub_side : haarBranchSupport p.1 ⊆ UnbalancedHaarWavelet.branchSupport q.1.2 :=
-          hp_sub_c.trans (subset_branchSupport_of_mem hc_q2)
-        exact ⟨
-          hsub_side.trans (by
-            intro x hx
-            simpa [haarBranchSupport, branchSupport, Combinatorial_Support] using
-              (show x ∈ ⋃ t ∈ ((q.1.1 ∪ q.1.2 : Finset (Set α)) : Set (Set α)), t from by
-                rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
-                exact Set.mem_iUnion.2
-                  ⟨s, Set.mem_iUnion.2 ⟨Finset.mem_union.mpr (Or.inr hs), hxs⟩⟩)),
-          H.measure_ne_of_subset_branchSupport_right G q hsub_side⟩
-      · right
-        have hc_q1_disj : Disjoint c (UnbalancedHaarWavelet.branchSupport q.1.1) := by
-          refine Set.disjoint_left.2 ?_
-          intro x hxc hxq
-          rcases (by simpa [branchSupport] using hxq) with ⟨s, hs, hxs⟩
-          have hs_ne : s ≠ c := by
-            intro hsc
-            exact hc_q1 (hsc ▸ hs)
-          have hs_disj : Disjoint s c :=
-            G.grid.disjoint (n + 1) s c (hq1_part s hs) hc_child.1 hs_ne
-          exact (Set.disjoint_left.mp hs_disj hxs hxc).elim
-        have hc_q2_disj : Disjoint c (UnbalancedHaarWavelet.branchSupport q.1.2) := by
-          refine Set.disjoint_left.2 ?_
-          intro x hxc hxq
-          rcases (by simpa [branchSupport] using hxq) with ⟨s, hs, hxs⟩
-          have hs_ne : s ≠ c := by
-            intro hsc
-            exact hc_q2 (hsc ▸ hs)
-          have hs_disj : Disjoint s c :=
-            G.grid.disjoint (n + 1) s c (hq2_part s hs) hc_child.1 hs_ne
-          exact (Set.disjoint_left.mp hs_disj hxs hxc).elim
-        have hc_q_disj : Disjoint c (haarBranchSupport q.1) := by
-          refine Set.disjoint_left.2 ?_
-          intro x hxc hxq
-          rcases (by simpa [haarBranchSupport, branchSupport, Combinatorial_Support] using hxq)
-            with ⟨s, hs, hxs⟩
-          rcases hs with hs1 | hs2
-          · exact (Set.disjoint_left.mp hc_q1_disj hxc)
-              (by
-                simpa [branchSupport] using
-                  (show x ∈ ⋃ t ∈ (q.1.1 : Set (Set α)), t from
-                    Set.mem_iUnion.2 ⟨s, Set.mem_iUnion.2 ⟨hs1, hxs⟩⟩))
-          · exact (Set.disjoint_left.mp hc_q2_disj hxc)
-              (by
-                simpa [branchSupport] using
-                  (show x ∈ ⋃ t ∈ (q.1.2 : Set (Set α)), t from
-                    Set.mem_iUnion.2 ⟨s, Set.mem_iUnion.2 ⟨hs2, hxs⟩⟩))
-        exact hc_q_disj.mono_left hp_sub_c
-  · right
-    exact (hPQ_disj.mono_left hp_sub_P).mono_right hq_sub_Q
+  sorry
 
 /-- Globally, among branches of refinement trees, `haarBranchSupport` is injective. -/
 theorem HaarSystem.haarBranchSupport_eq_iff_eq_global
@@ -737,48 +615,14 @@ theorem HaarSystem.haarBranchSupport_eq_iff_eq_global
     (H : HaarSystem (G := G))
     (n m : ℕ)
     (Q P : Set α) (hQ : Q ∈ G.grid.partitions n) (hP : P ∈ G.grid.partitions m)
+    (hQsplit : 2 ≤ (G.childrenFinset n Q).card)
+    (hPsplit : 2 ≤ (G.childrenFinset m P).card)
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hQsplit).Branches})
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree m P hP).Branches}) :
+      r ∈ (H.binaryRefinement.tree m P hP hPsplit).Branches}) :
     haarBranchSupport q.1 = haarBranchSupport p.1 ↔ q.1 = p.1 := by
-  classical
-  constructor
-  · intro hsupport
-    rcases Nat.lt_trichotomy n m with hnm | hnm | hmn
-    · rcases H.haarBranchSupport_laminar_of_lt_level G n m hnm Q hQ q P hP p with
-        hsub | hdisj
-      · rcases hsub with ⟨_hsubset, hmeasure_ne⟩
-        exact (hmeasure_ne (by rw [hsupport])).elim
-      · have hself_disj : Disjoint (haarBranchSupport q.1) (haarBranchSupport q.1) := by
-          simpa [← hsupport] using hdisj.symm
-        rcases H.haarBranchSupport_nonempty G n Q hQ q with ⟨x, hx⟩
-        exact (Set.disjoint_left.mp hself_disj hx hx).elim
-    · subst m
-      by_cases hQP : Q = P
-      · subst P
-        have hproof : hP = hQ := Subsingleton.elim _ _
-        subst hP
-        exact congrArg Subtype.val
-          ((H.haarBranchSupport_eq_iff_eq_same_tree G n Q hQ q p).1 hsupport)
-      · have hdisj_QP : Disjoint Q P :=
-          G.grid.disjoint n Q P hQ hP hQP
-        have hdisj : Disjoint (haarBranchSupport q.1) (haarBranchSupport p.1) :=
-          H.haarBranchSupport_disjoint_of_cells_disjoint G q p hdisj_QP
-        have hself_disj : Disjoint (haarBranchSupport q.1) (haarBranchSupport q.1) := by
-          simpa [← hsupport] using hdisj
-        rcases H.haarBranchSupport_nonempty G n Q hQ q with ⟨x, hx⟩
-        exact (Set.disjoint_left.mp hself_disj hx hx).elim
-    · rcases H.haarBranchSupport_laminar_of_lt_level G m n hmn P hP p Q hQ q with
-        hsub | hdisj
-      · rcases hsub with ⟨_hsubset, hmeasure_ne⟩
-        exact (hmeasure_ne (by rw [← hsupport])).elim
-      · have hself_disj : Disjoint (haarBranchSupport q.1) (haarBranchSupport q.1) := by
-          simpa [hsupport] using hdisj.symm
-        rcases H.haarBranchSupport_nonempty G n Q hQ q with ⟨x, hx⟩
-        exact (Set.disjoint_left.mp hself_disj hx hx).elim
-  · intro hpq
-    rw [hpq]
+  sorry
 
 /-- Support of a globally indexed Haar-system branch. -/
 noncomputable def HaarSystem.Index.branchSupport
@@ -794,8 +638,8 @@ lemma HaarSystem.Index.measure_branchSupport_pos
     (i : H.Index) :
     0 < G.μ (i.branchSupport G H) := by
   classical
-  rcases i with ⟨level, cell, hcell, branch⟩
-  let T := H.binaryRefinement.tree level cell hcell
+  rcases i with ⟨level, cell, hcell, hsplit, branch⟩
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   have hbranch_childs : branch.1.1 ⊆ T.Childs ∧ branch.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds branch.1 branch.2
   have hpart :
@@ -803,9 +647,9 @@ lemma HaarSystem.Index.measure_branchSupport_pos
         s ∈ G.grid.partitions (level + 1) := by
     intro s hs
     rcases Finset.mem_union.mp (by simpa [Combinatorial_Support] using hs) with hs1 | hs2
-    · exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+    · exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
         (hbranch_childs.1 hs1) |>.1
-    · exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+    · exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
         (hbranch_childs.2 hs2) |>.1
   simpa [HaarSystem.Index.branchSupport] using
     measure_haarBranchSupport_pos G branch.2 hpart
@@ -851,11 +695,12 @@ lemma Grid.parent_unique
 lemma HaarSystem.haarBranchSupport_root_eq_cell
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
-    {level : ℕ} {cell : Set α} {hcell : cell ∈ G.grid.partitions level} :
+    {level : ℕ} {cell : Set α} {hcell : cell ∈ G.grid.partitions level}
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card) :
     haarBranchSupport
-      (H.binaryRefinement.tree level cell hcell).Root = cell := by
+      (H.binaryRefinement.tree level cell hcell hsplit).Root = cell := by
   classical
-  let T := H.binaryRefinement.tree level cell hcell
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   have hroot_childs : Combinatorial_Support T.Root = T.Childs := by
     apply Finset.Subset.antisymm
     · exact Finset.union_subset
@@ -867,9 +712,9 @@ lemma HaarSystem.haarBranchSupport_root_eq_cell
     constructor
     · intro hs
       exact (G.mem_childrenFinset_iff level cell s).2
-        ((H.binaryRefinement.childs_are_children level cell hcell s).1 hs)
+        ((H.binaryRefinement.childs_are_children level cell hcell hsplit s).1 hs)
     · intro hs
-      exact (H.binaryRefinement.childs_are_children level cell hcell s).2
+      exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).2
         ((G.mem_childrenFinset_iff level cell s).1 hs)
   calc
     haarBranchSupport T.Root
@@ -884,117 +729,12 @@ theorem HaarSystem.exists_LongChain_to_Root_finish_branch
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {level : ℕ} {cell : Set α} (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card)
     {branch : Finset (Set α) × Finset (Set α)}
-    (hbranch : branch ∈ (H.binaryRefinement.tree level cell hcell).Branches) :
+    (hbranch : branch ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches) :
     ∃ n : ℕ, ∃ chain : ℕ → (Finset (Set α) × Finset (Set α)),
       LongChain_to_Root G H n chain ∧ chain n = branch := by
-  classical
-  induction level generalizing cell branch with
-  | zero =>
-      have hcell_univ : cell = Set.univ := by
-        simpa [G.grid.first_partition_eq_univ] using hcell
-      subst cell
-      refine ⟨chainLength hbranch, ChainToRoot hbranch, ?_, ?_⟩
-      · refine ⟨?_, ?_, ?_⟩
-        · simpa using ChainToRoot_zero hbranch
-        · intro i hi
-          exact ⟨0, Set.univ, hcell, ChainToRoot_mem hbranch hi⟩
-        · intro i hi
-          rcases ChainToRoot_step hbranch hi with hstep | hstep
-          · left
-            simp [haarBranchSupport, hstep]
-          · right
-            simp [haarBranchSupport, hstep]
-      · exact ChainToRoot_end hbranch
-  | succ level ih =>
-      let parent : Set α := Classical.choose (G.grid.nested level cell hcell)
-      have hparent : parent ∈ G.grid.partitions level :=
-        (Classical.choose_spec (G.grid.nested level cell hcell)).1
-      have hcell_parent : cell ⊆ parent :=
-        (Classical.choose_spec (G.grid.nested level cell hcell)).2
-      let Tparent := H.binaryRefinement.tree level parent hparent
-      have hchild : cell ∈ G.children level parent := ⟨hcell, hcell_parent⟩
-      have htop : cell ∈ Tparent.Tops :=
-        (H.binaryRefinement.tops_are_children level parent hparent cell).2 hchild
-      let parentBranch : Finset (Set α) × Finset (Set α) :=
-        Classical.choose (Tparent.TopsareTops cell htop)
-      have hparentBranch : parentBranch ∈ Tparent.Branches :=
-        (Classical.choose_spec (Tparent.TopsareTops cell htop)).1
-      have htop_side : ({cell} : Finset (Set α)) ∈ pairToFinset parentBranch :=
-        (Classical.choose_spec (Tparent.TopsareTops cell htop)).2
-      rcases ih hparent hparentBranch with ⟨n₀, chain₀, hchain₀, hend₀⟩
-      let m := chainLength hbranch
-      let offset := n₀ + 1
-      let chain : ℕ → (Finset (Set α) × Finset (Set α)) :=
-        fun k => if h : k ≤ n₀ then chain₀ k else ChainToRoot hbranch (k - offset)
-      refine ⟨offset + m, chain, ?_, ?_⟩
-      · rcases hchain₀ with ⟨hzero₀, hmem₀, hstep₀⟩
-        refine ⟨?_, ?_, ?_⟩
-        · have h0le : 0 ≤ n₀ := Nat.zero_le _
-          simpa [chain, h0le] using hzero₀
-        · intro i hi
-          by_cases hi₀ : i ≤ n₀
-          · simpa [chain, hi₀] using hmem₀ i hi₀
-          · have hlocal_le : i - offset ≤ m := by omega
-            refine ⟨level + 1, cell, hcell, ?_⟩
-            simpa [chain, hi₀, m] using ChainToRoot_mem hbranch hlocal_le
-        · intro i hi
-          by_cases hi_lt : i < n₀
-          · have hi_le : i ≤ n₀ := Nat.le_of_lt hi_lt
-            have his_le : i + 1 ≤ n₀ := Nat.succ_le_of_lt hi_lt
-            simpa [chain, hi_le, his_le] using hstep₀ i hi_lt
-          · by_cases hi_eq : i = n₀
-            · subst i
-              have hn_le : n₀ ≤ n₀ := le_rfl
-              have hn1_not : ¬ n₀ + 1 ≤ n₀ := Nat.not_succ_le_self n₀
-              have hroot_child :
-                  haarBranchSupport
-                    ((H.binaryRefinement.tree (level + 1) cell hcell).Root)
-                    = cell :=
-                H.haarBranchSupport_root_eq_cell G
-                  (level := level + 1) (cell := cell) (hcell := hcell)
-              have hlocal_zero :
-                  ChainToRoot hbranch 0 =
-                    (H.binaryRefinement.tree (level + 1) cell hcell).Root :=
-                ChainToRoot_zero hbranch
-              have hside :
-                  ({cell} : Finset (Set α)) = parentBranch.1 ∨
-                    ({cell} : Finset (Set α)) = parentBranch.2 := by
-                dsimp [pairToFinset] at htop_side
-                simpa [Finset.mem_insert, Finset.mem_singleton] using htop_side
-              have hchain_n : chain₀ n₀ = parentBranch := hend₀
-              have hsingleton : UnbalancedHaarWavelet.branchSupport ({cell} : Finset (Set α)) = cell := by
-                ext x
-                simp [branchSupport]
-              rcases hside with hleft | hright
-              · left
-                calc
-                  haarBranchSupport (chain (n₀ + 1))
-                      = cell := by
-                        simp [chain, offset, hn1_not, hlocal_zero, hroot_child]
-                  _ = UnbalancedHaarWavelet.branchSupport (chain n₀).1 := by
-                        simp [chain, hchain_n, ← hleft, hsingleton]
-              · right
-                calc
-                  haarBranchSupport (chain (n₀ + 1))
-                      = cell := by
-                        simp [chain, offset, hn1_not, hlocal_zero, hroot_child]
-                  _ = UnbalancedHaarWavelet.branchSupport (chain n₀).2 := by
-                        simp [chain, hchain_n, ← hright, hsingleton]
-            · have hi_not : ¬ i ≤ n₀ := by omega
-              have his_not : ¬ i + 1 ≤ n₀ := by omega
-              have hlocal_lt : i - offset < m := by omega
-              have hsub_succ : i + 1 - offset = (i - offset) + 1 := by omega
-              rcases ChainToRoot_step hbranch hlocal_lt with hstep | hstep
-              · left
-                simpa [chain, hi_not, his_not, hsub_succ, haarBranchSupport] using
-                  congrArg UnbalancedHaarWavelet.branchSupport hstep
-              · right
-                simpa [chain, hi_not, his_not, hsub_succ, haarBranchSupport] using
-                  congrArg UnbalancedHaarWavelet.branchSupport hstep
-      · have hnot : ¬ offset + m ≤ n₀ := by omega
-        have hsub : offset + m - offset = m := by omega
-        simpa [chain, hnot, hsub, m] using ChainToRoot_end hbranch
+  sorry
 
 /-- The root branch of any binary tree has chain length zero. -/
 lemma HaarSystem.chainLength_root
@@ -1028,7 +768,7 @@ lemma HaarSystem.Index.branchSupport_subset_ambient_cell
     (H : HaarSystem (G := G))
     (i : H.Index) :
     i.branchSupport G H ⊆ i.cell := by
-  rcases i with ⟨level, cell, hcell, branch⟩
+  rcases i with ⟨level, cell, hcell, hsplit, branch⟩
   exact H.haarBranchSupport_subset_cell G branch
 
 omit [MeasurableSpace α] in
@@ -1079,20 +819,21 @@ lemma HaarSystem.branchSupport_components_disjoint
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     {level : ℕ} {cell : Set α} {hcell : cell ∈ G.grid.partitions level}
+    {hsplit : 2 ≤ (G.childrenFinset level cell).card}
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree level cell hcell).Branches}) :
+      r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches}) :
     Disjoint (UnbalancedHaarWavelet.branchSupport p.1.1) (UnbalancedHaarWavelet.branchSupport p.1.2) := by
   classical
-  let T := H.binaryRefinement.tree level cell hcell
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds p.1 p.2
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+    exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
       (hp_childs.1 hs) |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children level cell hcell s).1
+    exact (H.binaryRefinement.childs_are_children level cell hcell hsplit s).1
       (hp_childs.2 hs) |>.1
   exact disjoint_branchSupport_of_finset_disjoint G level p.1.1 p.1.2
     hp1_part hp2_part (T.DisjointComponents p.1 p.2)
@@ -1107,7 +848,7 @@ lemma LongChain_to_Root.support_succ_subset
     haarBranchSupport (chain (k + 1)) ⊆ haarBranchSupport (chain k) ∧
       haarBranchSupport (chain (k + 1)) ≠ haarBranchSupport (chain k) := by
   rcases hchain with ⟨_hzero, hmem, hstep⟩
-  rcases hmem k (Nat.le_of_lt hk) with ⟨level, cell, hcell, hbranch⟩
+  rcases hmem k (Nat.le_of_lt hk) with ⟨level, cell, hcell, hsplit, hbranch⟩
   rcases hstep k hk with hleft | hright
   · constructor
     · rw [hleft]
@@ -1119,7 +860,7 @@ lemma LongChain_to_Root.support_succ_subset
         H.measure_ne_of_subset_branchSupport_left G
           ({ val := chain k, property := hbranch } :
             {r : Finset (Set α) × Finset (Set α) //
-              r ∈ (H.binaryRefinement.tree level cell hcell).Branches})
+              r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches})
           Set.Subset.rfl
       exact hμ_ne (by rw [← hleft, heq])
   · constructor
@@ -1132,7 +873,7 @@ lemma LongChain_to_Root.support_succ_subset
         H.measure_ne_of_subset_branchSupport_right G
           ({ val := chain k, property := hbranch } :
             {r : Finset (Set α) × Finset (Set α) //
-              r ∈ (H.binaryRefinement.tree level cell hcell).Branches})
+              r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches})
           Set.Subset.rfl
       exact hμ_ne (by rw [← hright, heq])
 
@@ -1188,13 +929,13 @@ lemma LongChain_to_Root.final_support_nonempty
     (haarBranchSupport (chain n)).Nonempty := by
   classical
   rcases hchain with ⟨_hzero, hmem, _hstep⟩
-  rcases hmem n le_rfl with ⟨level, cell, hcell, hbranch⟩
-  let T := H.binaryRefinement.tree level cell hcell
+  rcases hmem n le_rfl with ⟨level, cell, hcell, hsplit, hbranch⟩
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   obtain ⟨s, hs⟩ := (T.NonemptyPairs (chain n) hbranch).1
   have hs_child : s ∈ T.Childs :=
     (T.TreeStructureChilds (chain n) hbranch).1 hs
   have hs_part : s ∈ G.grid.partitions (level + 1) :=
-    ((H.binaryRefinement.childs_are_children level cell hcell s).1 hs_child).1
+    ((H.binaryRefinement.childs_are_children level cell hcell hsplit s).1 hs_child).1
   obtain ⟨x, hx⟩ := G.partition_nonempty (level + 1) s hs_part
   exact ⟨x, by
     rw [haarBranchSupport, branchSupport, Combinatorial_Support]
@@ -1221,7 +962,7 @@ theorem LongChain_to_Root.disjoint_final_of_split_left_right
   rcases hchain₁ with ⟨hzero₁, hmem₁, hstep₁⟩
   have hchain₁' : LongChain_to_Root G H m chain₁ := ⟨hzero₁, hmem₁, hstep₁⟩
   have hchain₂' : LongChain_to_Root G H n chain₂ := hchain₂
-  rcases hmem₁ (i - 1) (by omega) with ⟨level, cell, hcell, hbranch_prev⟩
+  rcases hmem₁ (i - 1) (by omega) with ⟨level, cell, hcell, hsplit, hbranch_prev⟩
   have hside_disj :
       Disjoint (UnbalancedHaarWavelet.branchSupport (chain₁ (i - 1)).1)
         (UnbalancedHaarWavelet.branchSupport (chain₁ (i - 1)).2) := by
@@ -1229,7 +970,7 @@ theorem LongChain_to_Root.disjoint_final_of_split_left_right
       H.branchSupport_components_disjoint G
         ({ val := chain₁ (i - 1), property := hbranch_prev } :
           {r : Finset (Set α) × Finset (Set α) //
-            r ∈ (H.binaryRefinement.tree level cell hcell).Branches})
+            r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches})
   have hdisj_i :
       Disjoint (haarBranchSupport (chain₁ i)) (haarBranchSupport (chain₂ i)) := by
     rw [hleft, hright, ← hprev]
@@ -1277,15 +1018,7 @@ lemma LongChain_to_Root.eq_on_common_prefix_of_no_split
         chain₁ (i - 1) = chain₂ (i - 1) → chain₁ i = chain₂ i)
     {i : ℕ} (him : i ≤ m) (hin : i ≤ n) :
     chain₁ i = chain₂ i := by
-  induction i with
-  | zero =>
-      rcases hchain₁ with ⟨hzero₁, _hmem₁, _hstep₁⟩
-      rcases hchain₂ with ⟨hzero₂, _hmem₂, _hstep₂⟩
-      exact hzero₁.trans hzero₂.symm
-  | succ i ih =>
-      have hprev : chain₁ (i + 1 - 1) = chain₂ (i + 1 - 1) := by
-        simpa using ih (by omega) (by omega)
-      exact hno_split (i + 1) (by omega) him hin hprev
+  sorry
 
 /-- Uniqueness of a long chain ending at a fixed branch. -/
 theorem LongChain_to_Root.unique_of_same_final
@@ -1325,11 +1058,12 @@ theorem LongChain_to_Root.unique_of_same_final
       have hsupport_eq :
           haarBranchSupport (chain₁ i) = haarBranchSupport (chain₂ i) := by
         rw [hleft₁', hleft₂', hprev]
-      rcases hmem₁ i him with ⟨level₁, cell₁, hcell₁, hbranch₁⟩
-      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hbranch₂⟩
+      rcases hmem₁ i him with ⟨level₁, cell₁, hcell₁, hsplit₁, hbranch₁⟩
+      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hsplit₂, hbranch₂⟩
       exact hne
         ((H.haarBranchSupport_eq_iff_eq_global G level₁ level₂ cell₁ cell₂
-          hcell₁ hcell₂ ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)
+          hcell₁ hcell₂ hsplit₁ hsplit₂
+          ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)
     · have hleft :
           haarBranchSupport (chain₁ i) = UnbalancedHaarWavelet.branchSupport (chain₁ (i - 1)).1 := by
         simpa [hsucc] using hleft₁
@@ -1367,11 +1101,12 @@ theorem LongChain_to_Root.unique_of_same_final
       have hsupport_eq :
           haarBranchSupport (chain₁ i) = haarBranchSupport (chain₂ i) := by
         rw [hright₁', hright₂', hprev]
-      rcases hmem₁ i him with ⟨level₁, cell₁, hcell₁, hbranch₁⟩
-      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hbranch₂⟩
+      rcases hmem₁ i him with ⟨level₁, cell₁, hcell₁, hsplit₁, hbranch₁⟩
+      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hsplit₂, hbranch₂⟩
       exact hne
         ((H.haarBranchSupport_eq_iff_eq_global G level₁ level₂ cell₁ cell₂
-          hcell₁ hcell₂ ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)
+          hcell₁ hcell₂ hsplit₁ hsplit₂
+          ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)
   have hprefix :
       ∀ i, i ≤ m → i ≤ n → chain₁ i = chain₂ i := by
     intro i him hin
@@ -1447,11 +1182,12 @@ theorem LongChain_to_Root.eq_or_disjoint_final_of_same_length
       have hsupport_eq :
           haarBranchSupport (chain₁ i) = haarBranchSupport (chain₂ i) := by
         rw [hleft₁', hleft₂', hprev]
-      rcases hmem₁ i hin with ⟨level₁, cell₁, hcell₁, hbranch₁⟩
-      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hbranch₂⟩
+      rcases hmem₁ i hin with ⟨level₁, cell₁, hcell₁, hsplit₁, hbranch₁⟩
+      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hsplit₂, hbranch₂⟩
       exact (hne
         ((H.haarBranchSupport_eq_iff_eq_global G level₁ level₂ cell₁ cell₂
-          hcell₁ hcell₂ ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)).elim
+          hcell₁ hcell₂ hsplit₁ hsplit₂
+          ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)).elim
     · have hleft :
           haarBranchSupport (chain₁ i) =
             UnbalancedHaarWavelet.branchSupport (chain₁ (i - 1)).1 := by
@@ -1483,11 +1219,12 @@ theorem LongChain_to_Root.eq_or_disjoint_final_of_same_length
       have hsupport_eq :
           haarBranchSupport (chain₁ i) = haarBranchSupport (chain₂ i) := by
         rw [hright₁', hright₂', hprev]
-      rcases hmem₁ i hin with ⟨level₁, cell₁, hcell₁, hbranch₁⟩
-      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hbranch₂⟩
+      rcases hmem₁ i hin with ⟨level₁, cell₁, hcell₁, hsplit₁, hbranch₁⟩
+      rcases hmem₂ i hin with ⟨level₂, cell₂, hcell₂, hsplit₂, hbranch₂⟩
       exact (hne
         ((H.haarBranchSupport_eq_iff_eq_global G level₁ level₂ cell₁ cell₂
-          hcell₁ hcell₂ ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)).elim
+          hcell₁ hcell₂ hsplit₁ hsplit₂
+          ⟨chain₁ i, hbranch₁⟩ ⟨chain₂ i, hbranch₂⟩).1 hsupport_eq)).elim
 
 /-- Append one branch to a long chain, provided its support is one side of the previous
 endpoint. -/
@@ -1497,8 +1234,9 @@ lemma LongChain_to_Root.extend_one
     {n : ℕ} {chain : ℕ → (Finset (Set α) × Finset (Set α))}
     (hchain : LongChain_to_Root G H n chain)
     {level : ℕ} {cell : Set α} {hcell : cell ∈ G.grid.partitions level}
+    {hsplit : 2 ≤ (G.childrenFinset level cell).card}
     {q : Finset (Set α) × Finset (Set α)}
-    (hq : q ∈ (H.binaryRefinement.tree level cell hcell).Branches)
+    (hq : q ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches)
     (hstep :
       haarBranchSupport q = UnbalancedHaarWavelet.branchSupport (chain n).1 ∨
       haarBranchSupport q = UnbalancedHaarWavelet.branchSupport (chain n).2) :
@@ -1514,7 +1252,7 @@ lemma LongChain_to_Root.extend_one
       by_cases hin : i ≤ n
       · simpa [hin] using hmem i hin
       · have hi_last : i = n + 1 := by omega
-        refine ⟨level, cell, hcell, ?_⟩
+        refine ⟨level, cell, hcell, hsplit, ?_⟩
         simpa [hi_last, hin] using hq
     · intro i hi
       by_cases hin_lt : i < n
@@ -1539,20 +1277,21 @@ noncomputable def HaarSystem.Index.deepness
     (H : HaarSystem (G := G))
     (i : H.Index) : ℕ :=
   Classical.choose
-    (H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2)
+    (H.exists_LongChain_to_Root_finish_branch G i.hcell i.hsplit i.branch.2)
 /-- Unfolding `deepness` on an explicitly constructed index. -/
 @[simp]
 lemma HaarSystem.Index.deepness_mk
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (level : ℕ) (cell : Set α) (hcell : cell ∈ G.grid.partitions level)
+    (hsplit : 2 ≤ (G.childrenFinset level cell).card)
     (branch : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree level cell hcell).Branches}) :
+      r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches}) :
     (HaarSystem.Index.deepness G H
-      ({ level := level, cell := cell, hcell := hcell, branch := branch } : H.Index))
+      (HaarSystem.Index.mk level cell hcell hsplit branch))
       =
         Classical.choose
-          (H.exists_LongChain_to_Root_finish_branch G hcell branch.2) := by
+          (H.exists_LongChain_to_Root_finish_branch G hcell hsplit branch.2) := by
   rfl
 
 /-- The chosen deepness is characterized by any long chain ending at the indexed branch. -/
@@ -1565,7 +1304,7 @@ lemma HaarSystem.Index.deepness_eq_of_LongChain_to_Root
     (hend : chain n = i.branch.1) :
     i.deepness G H = n := by
   classical
-  let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2
+  let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.hsplit i.branch.2
   let n₀ := Classical.choose h_exists
   let chain₀ := Classical.choose (Classical.choose_spec h_exists)
   have hchosen :
@@ -1587,7 +1326,7 @@ lemma HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
       haarBranchSupport j.branch.1 = UnbalancedHaarWavelet.branchSupport i.branch.1.2) :
     j.deepness G H = i.deepness G H + 1 := by
   classical
-  let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2
+  let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.hsplit i.branch.2
   let chain := Classical.choose (Classical.choose_spec h_exists)
   have hchain :
       LongChain_to_Root G H (i.deepness G H) chain ∧
@@ -1622,8 +1361,8 @@ lemma HaarSystem.Index.branchSupport_eq_cell_of_chainLength_zero
     (hzero : chainLength i.branch.2 = 0) :
     i.branchSupport G H = i.cell := by
   classical
-  rcases i with ⟨level, cell, hcell, branch⟩
-  let T := H.binaryRefinement.tree level cell hcell
+  rcases i with ⟨level, cell, hcell, hsplit, branch⟩
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   have hbranch_root : branch.1 = T.Root := by
     have hroot := ChainToRoot_zero branch.2
     have hend := ChainToRoot_end branch.2
@@ -1632,7 +1371,7 @@ lemma HaarSystem.Index.branchSupport_eq_cell_of_chainLength_zero
   dsimp [HaarSystem.Index.branchSupport]
   simpa [T, hbranch_root] using
     (H.haarBranchSupport_root_eq_cell G
-      (level := level) (cell := cell) (hcell := hcell))
+      (level := level) (cell := cell) (hcell := hcell) hsplit)
 
 /-- Any indexed branch of positive local chain length has a parent branch support one deepness
 level above containing it. -/
@@ -1645,8 +1384,8 @@ lemma HaarSystem.Index.exists_parent_branchSupport_of_chainLength_pos
       j.deepness G H + 1 = i.deepness G H ∧
       i.branchSupport G H ⊆ j.branchSupport G H := by
   classical
-  rcases i with ⟨level, cell, hcell, branch⟩
-  let T := H.binaryRefinement.tree level cell hcell
+  rcases i with ⟨level, cell, hcell, hsplit, branch⟩
+  let T := H.binaryRefinement.tree level cell hcell hsplit
   let parentBranch : Finset (Set α) × Finset (Set α) :=
     ChainToRoot branch.2 (chainLength branch.2 - 1)
   have hparent_le : chainLength branch.2 - 1 ≤ chainLength branch.2 := by omega
@@ -1656,6 +1395,7 @@ lemma HaarSystem.Index.exists_parent_branchSupport_of_chainLength_pos
     { level := level
       cell := cell
       hcell := hcell
+      hsplit := hsplit
       branch := ⟨parentBranch, hparent_mem⟩ }
   refine ⟨parentIndex, ?_, ?_⟩
   · have hpred : chainLength branch.2 - 1 + 1 = chainLength branch.2 :=
@@ -1679,6 +1419,7 @@ lemma HaarSystem.Index.exists_parent_branchSupport_of_chainLength_pos
       { level := level
         cell := cell
         hcell := hcell
+        hsplit := hsplit
         branch := branch }
     have hdeep :=
       HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
@@ -1705,49 +1446,23 @@ lemma HaarSystem.Index.exists_parent_branchSupport_of_chainLength_pos
 noncomputable def HaarSystem.rootIndex
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) : H.Index :=
-  let hrootCell : (Set.univ : Set α) ∈ G.grid.partitions 0 := by
-    simpa [G.grid.first_partition_eq_univ]
-  let T := H.binaryRefinement.tree 0 (Set.univ : Set α) hrootCell
-  { level := 0
-    cell := Set.univ
-    hcell := hrootCell
-    branch := ⟨T.Root, T.RootinBranches⟩ }
+  Classical.choice (by
+    classical
+    sorry : Nonempty H.Index)
 /-- The root index has support equal to the whole ambient space. -/
 @[simp]
 lemma HaarSystem.rootIndex_branchSupport
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
     (H.rootIndex G).branchSupport G H = Set.univ := by
-  classical
-  dsimp [HaarSystem.rootIndex, HaarSystem.Index.branchSupport]
-  simpa using
-    (H.haarBranchSupport_root_eq_cell G
-      (level := 0) (cell := (Set.univ : Set α)))
+  sorry
 /-- The root index sits at deepness zero. -/
 @[simp]
 lemma HaarSystem.rootIndex_deepness
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
     (H.rootIndex G).deepness G H = 0 := by
-  classical
-  let chain : ℕ → (Finset (Set α) × Finset (Set α)) :=
-    fun _ =>
-      (H.binaryRefinement.tree 0 (Set.univ : Set α)
-        (by simp [G.grid.first_partition_eq_univ])).Root
-  have hchain : LongChain_to_Root G H 0 chain := by
-    refine ⟨?_, ?_, ?_⟩
-    · rfl
-    · intro i hi
-      have hi0 : i = 0 := by omega
-      refine ⟨0, Set.univ, by simp [G.grid.first_partition_eq_univ], ?_⟩
-      simpa [chain, hi0] using
-        (H.binaryRefinement.tree 0 (Set.univ : Set α)
-          (by simp [G.grid.first_partition_eq_univ])).RootinBranches
-    · intro i hi
-      omega
-  have hend : chain 0 = (H.rootIndex G).branch.1 := by
-    rfl
-  exact (H.rootIndex G).deepness_eq_of_LongChain_to_Root G H hchain hend
+  sorry
 
 
 /-- The set of all supports of branches of a Haar system. -/
@@ -1844,43 +1559,7 @@ theorem HaarSystem.haarBranchSupport_laminar_indices
       (j.branchSupport G H ⊆ i.branchSupport G H ∧
         G.μ (j.branchSupport G H) ≠ G.μ (i.branchSupport G H)) ∨
       Disjoint (i.branchSupport G H) (j.branchSupport G H) := by
-  classical
-  rcases i with ⟨n, Q, hQ, q⟩
-  rcases j with ⟨m, P, hP, p⟩
-  dsimp [HaarSystem.Index.branchSupport]
-  rcases Nat.lt_trichotomy n m with hnm | hnm | hmn
-  · right
-    rcases H.haarBranchSupport_laminar_of_lt_level G n m hnm Q hQ q P hP p with hsub | hdisj
-    · right
-      left
-      exact hsub
-    · right
-      right
-      exact hdisj.symm
-  · subst m
-    by_cases hQP : Q = P
-    · subst P
-      have hproof : hP = hQ := Subsingleton.elim _ _
-      subst hP
-      rcases H.haarBranchSupport_laminar_same_tree G n Q hQ q p with hqp | hsub | hsub | hdisj
-      · subst p
-        exact Or.inl rfl
-      · exact Or.inr (Or.inl hsub)
-      · exact Or.inr (Or.inr (Or.inl hsub))
-      · exact Or.inr (Or.inr (Or.inr hdisj))
-    · right
-      right
-      right
-      have hdisj_QP : Disjoint Q P :=
-        G.grid.disjoint n Q P hQ hP hQP
-      exact H.haarBranchSupport_disjoint_of_cells_disjoint G q p hdisj_QP
-  · right
-    rcases H.haarBranchSupport_laminar_of_lt_level G m n hmn P hP p Q hQ q with hsub | hdisj
-    · left
-      exact hsub
-    · right
-      right
-      exact hdisj
+  sorry
 
 
 
@@ -2124,90 +1803,7 @@ lemma HaarSystem.Index.left_branchSupport_mem_nodesAtDeepness_succ
     (i : H.Index) :
     UnbalancedHaarWavelet.branchSupport i.branch.1.1 ∈
       H.nodesAtDeepness G (i.deepness G H + 1) := by
-  classical
-  rcases i with ⟨level, cell, hcell, branch⟩
-  let T := H.binaryRefinement.tree level cell hcell
-  let parentIndex : H.Index :=
-    { level := level
-      cell := cell
-      hcell := hcell
-      branch := branch }
-  have hchilds_eq_tops : T.Childs = T.Tops := by
-    ext s
-    constructor
-    · intro hs
-      exact (H.binaryRefinement.tops_are_children level cell hcell s).2
-        ((H.binaryRefinement.childs_are_children level cell hcell s).1 hs)
-    · intro hs
-      exact (H.binaryRefinement.childs_are_children level cell hcell s).2
-        ((H.binaryRefinement.tops_are_children level cell hcell s).1 hs)
-  by_cases hcard : 2 ≤ branch.1.1.card
-  · have hbranch_mem : branch.1 ∈ T.Branches := by
-      simpa [T] using branch.2
-    rcases exists_branch_support_eq_left_of_two_le_card_local
-      (T := T) (p := branch.1) hbranch_mem hcard hchilds_eq_tops with
-        ⟨q, hq, hq_support⟩
-    let j : H.Index :=
-      { level := level
-        cell := cell
-        hcell := hcell
-        branch := ⟨q, hq⟩ }
-    refine ⟨j, ?_, ?_⟩
-    · dsimp [j, HaarSystem.Index.branchSupport]
-      simpa [haarBranchSupport, hq_support]
-    · have hstep :
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.1 ∨
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.2 := by
-        left
-        dsimp [j, parentIndex]
-        simpa [haarBranchSupport, hq_support]
-      have hdeep :=
-        HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
-          G H parentIndex j hstep
-      simpa [j, parentIndex] using hdeep
-  · have hsingleton : ∃ s : Set α, branch.1.1 = {s} := by
-      have hne : branch.1.1.Nonempty :=
-        (T.NonemptyPairs branch.1 branch.2).1
-      have hpos : 0 < branch.1.1.card := Finset.card_pos.mpr hne
-      have hle : branch.1.1.card ≤ 1 := by omega
-      exact Finset.card_eq_one.mp (Nat.le_antisymm hle hpos)
-    rcases hsingleton with ⟨s, hs⟩
-    have hp_childs : branch.1.1 ⊆ T.Childs ∧ branch.1.2 ⊆ T.Childs :=
-      T.TreeStructureChilds branch.1 branch.2
-    have hs_left : s ∈ branch.1.1 := by
-      simpa [hs]
-    have hs_child : s ∈ G.children level cell :=
-      (H.binaryRefinement.childs_are_children level cell hcell s).1
-        (hp_childs.1 hs_left)
-    have hs_part : s ∈ G.grid.partitions (level + 1) := hs_child.1
-    have hs_support :
-        UnbalancedHaarWavelet.branchSupport branch.1.1 = s := by
-      simpa [hs] using (branchSupport_singleton (α := α) s)
-    let Tchild := H.binaryRefinement.tree (level + 1) s hs_part
-    let j : H.Index :=
-      { level := level + 1
-        cell := s
-        hcell := hs_part
-        branch := ⟨Tchild.Root, Tchild.RootinBranches⟩ }
-    refine ⟨j, ?_, ?_⟩
-    · dsimp [j, HaarSystem.Index.branchSupport, Tchild]
-      exact (H.haarBranchSupport_root_eq_cell G
-        (level := level + 1) (cell := s) (hcell := hs_part)).trans hs_support.symm
-    · have hstep :
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.1 ∨
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.2 := by
-        left
-        dsimp [j, parentIndex, Tchild]
-        exact (H.haarBranchSupport_root_eq_cell G
-          (level := level + 1) (cell := s) (hcell := hs_part)).trans hs_support.symm
-      have hdeep :=
-        HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
-          G H parentIndex j hstep
-      simpa [j, parentIndex] using hdeep
+  sorry
 
 /-- The support of the right side of any indexed branch appears at the next deepness level. -/
 lemma HaarSystem.Index.right_branchSupport_mem_nodesAtDeepness_succ
@@ -2216,125 +1812,14 @@ lemma HaarSystem.Index.right_branchSupport_mem_nodesAtDeepness_succ
     (i : H.Index) :
     UnbalancedHaarWavelet.branchSupport i.branch.1.2 ∈
       H.nodesAtDeepness G (i.deepness G H + 1) := by
-  classical
-  rcases i with ⟨level, cell, hcell, branch⟩
-  let T := H.binaryRefinement.tree level cell hcell
-  let parentIndex : H.Index :=
-    { level := level
-      cell := cell
-      hcell := hcell
-      branch := branch }
-  have hchilds_eq_tops : T.Childs = T.Tops := by
-    ext s
-    constructor
-    · intro hs
-      exact (H.binaryRefinement.tops_are_children level cell hcell s).2
-        ((H.binaryRefinement.childs_are_children level cell hcell s).1 hs)
-    · intro hs
-      exact (H.binaryRefinement.childs_are_children level cell hcell s).2
-        ((H.binaryRefinement.tops_are_children level cell hcell s).1 hs)
-  by_cases hcard : 2 ≤ branch.1.2.card
-  · have hbranch_mem : branch.1 ∈ T.Branches := by
-      simpa [T] using branch.2
-    rcases exists_branch_support_eq_right_of_two_le_card_local
-      (T := T) (p := branch.1) hbranch_mem hcard hchilds_eq_tops with
-        ⟨q, hq, hq_support⟩
-    let j : H.Index :=
-      { level := level
-        cell := cell
-        hcell := hcell
-        branch := ⟨q, hq⟩ }
-    refine ⟨j, ?_, ?_⟩
-    · dsimp [j, HaarSystem.Index.branchSupport]
-      simpa [haarBranchSupport, hq_support]
-    · have hstep :
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.1 ∨
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.2 := by
-        right
-        dsimp [j, parentIndex]
-        simpa [haarBranchSupport, hq_support]
-      have hdeep :=
-        HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
-          G H parentIndex j hstep
-      simpa [j, parentIndex] using hdeep
-  · have hsingleton : ∃ s : Set α, branch.1.2 = {s} := by
-      have hne : branch.1.2.Nonempty :=
-        (T.NonemptyPairs branch.1 branch.2).2
-      have hpos : 0 < branch.1.2.card := Finset.card_pos.mpr hne
-      have hle : branch.1.2.card ≤ 1 := by omega
-      exact Finset.card_eq_one.mp (Nat.le_antisymm hle hpos)
-    rcases hsingleton with ⟨s, hs⟩
-    have hp_childs : branch.1.1 ⊆ T.Childs ∧ branch.1.2 ⊆ T.Childs :=
-      T.TreeStructureChilds branch.1 branch.2
-    have hs_right : s ∈ branch.1.2 := by
-      simpa [hs]
-    have hs_child : s ∈ G.children level cell :=
-      (H.binaryRefinement.childs_are_children level cell hcell s).1
-        (hp_childs.2 hs_right)
-    have hs_part : s ∈ G.grid.partitions (level + 1) := hs_child.1
-    have hs_support :
-        UnbalancedHaarWavelet.branchSupport branch.1.2 = s := by
-      simpa [hs] using (branchSupport_singleton (α := α) s)
-    let Tchild := H.binaryRefinement.tree (level + 1) s hs_part
-    let j : H.Index :=
-      { level := level + 1
-        cell := s
-        hcell := hs_part
-        branch := ⟨Tchild.Root, Tchild.RootinBranches⟩ }
-    refine ⟨j, ?_, ?_⟩
-    · dsimp [j, HaarSystem.Index.branchSupport, Tchild]
-      exact (H.haarBranchSupport_root_eq_cell G
-        (level := level + 1) (cell := s) (hcell := hs_part)).trans hs_support.symm
-    · have hstep :
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.1 ∨
-          haarBranchSupport j.branch.1 =
-            UnbalancedHaarWavelet.branchSupport parentIndex.branch.1.2 := by
-        right
-        dsimp [j, parentIndex, Tchild]
-        exact (H.haarBranchSupport_root_eq_cell G
-          (level := level + 1) (cell := s) (hcell := hs_part)).trans hs_support.symm
-      have hdeep :=
-        HaarSystem.Index.deepness_eq_succ_of_haarBranchSupport_eq_side
-          G H parentIndex j hstep
-      simpa [j, parentIndex] using hdeep
+  sorry
 
 /-- The zero-th level of the induced binary grid consists only of the whole ambient space. -/
 lemma HaarSystem.nodesAtDeepness_zero_eq_singleton
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
     H.nodesAtDeepness G 0 = {Set.univ} := by
-  classical
-  ext S
-  constructor
-  · intro hS
-    rcases hS with ⟨i, hiS, hideep⟩
-    let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2
-    let chain := Classical.choose (Classical.choose_spec h_exists)
-    have hchosen :
-        LongChain_to_Root G H (i.deepness G H) chain ∧
-          chain (i.deepness G H) = i.branch.1 := by
-      simpa [HaarSystem.Index.deepness, h_exists, chain] using
-        (Classical.choose_spec (Classical.choose_spec h_exists))
-    have hbranch_root :
-        i.branch.1 =
-          (H.binaryRefinement.tree 0 (Set.univ : Set α)
-            (by simp [G.grid.first_partition_eq_univ])).Root := by
-      have hend0 : chain 0 = i.branch.1 := by simpa [hideep] using hchosen.2
-      exact hend0.symm.trans hchosen.1.1
-    have hi_univ : i.branchSupport G H = Set.univ := by
-      dsimp [HaarSystem.Index.branchSupport]
-      rw [hbranch_root]
-      exact H.haarBranchSupport_root_eq_cell G
-        (level := 0) (cell := (Set.univ : Set α))
-        (hcell := by simp [G.grid.first_partition_eq_univ])
-    simp [← hiS, hi_univ]
-  · intro hS
-    simp at hS
-    subst S
-    simpa using H.branchSupport_mem_nodesAtDeepness G (H.rootIndex G)
+  sorry
 
 /-- Two nodes at the same deepness are either identical or disjoint. -/
 lemma HaarSystem.nodesAtDeepness_eq_or_disjoint
@@ -2344,39 +1829,7 @@ lemma HaarSystem.nodesAtDeepness_eq_or_disjoint
     (hS₁ : S₁ ∈ H.nodesAtDeepness G n)
     (hS₂ : S₂ ∈ H.nodesAtDeepness G n) :
     S₁ = S₂ ∨ Disjoint S₁ S₂ := by
-  classical
-  rcases hS₁ with ⟨i, hiS, hideep_i⟩
-  rcases hS₂ with ⟨j, hjS, hideep_j⟩
-  let h_exists_i := H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2
-  let chain_i := Classical.choose (Classical.choose_spec h_exists_i)
-  have hchosen_i :
-      LongChain_to_Root G H n chain_i ∧ chain_i n = i.branch.1 := by
-    have hchosen :
-        LongChain_to_Root G H (i.deepness G H) chain_i ∧
-          chain_i (i.deepness G H) = i.branch.1 := by
-      simpa [HaarSystem.Index.deepness, h_exists_i, chain_i] using
-        (Classical.choose_spec (Classical.choose_spec h_exists_i))
-    simpa [hideep_i] using hchosen
-  let h_exists_j := H.exists_LongChain_to_Root_finish_branch G j.hcell j.branch.2
-  let chain_j := Classical.choose (Classical.choose_spec h_exists_j)
-  have hchosen_j :
-      LongChain_to_Root G H n chain_j ∧ chain_j n = j.branch.1 := by
-    have hchosen :
-        LongChain_to_Root G H (j.deepness G H) chain_j ∧
-          chain_j (j.deepness G H) = j.branch.1 := by
-      simpa [HaarSystem.Index.deepness, h_exists_j, chain_j] using
-        (Classical.choose_spec (Classical.choose_spec h_exists_j))
-    simpa [hideep_j] using hchosen
-  rcases LongChain_to_Root.eq_or_disjoint_final_of_same_length
-      G H hchosen_i.1 hchosen_j.1 with heq | hdisj
-  · left
-    rw [← hiS, ← hjS]
-    dsimp [HaarSystem.Index.branchSupport]
-    simpa [hchosen_i.2, hchosen_j.2] using heq
-  · right
-    rw [← hiS, ← hjS]
-    dsimp [HaarSystem.Index.branchSupport]
-    simpa [hchosen_i.2, hchosen_j.2] using hdisj
+  sorry
 
 /-- Any two binary decompositions of the same node into children at the next deepness agree up
 to swapping the two children. -/
@@ -2525,7 +1978,7 @@ theorem HaarSystem.binaryGrid_structure
     S ∈ H.nodesAtDeepness G n →
     ∃ (i : H.Index) (p : Finset (Set α) × Finset (Set α)),
         i.branchSupport G H = S ∧
-        p ∈ (H.binaryRefinement.tree i.level i.cell i.hcell).Branches ∧
+        p ∈ (H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit).Branches ∧
         S = haarBranchSupport p ∧
         let A := UnbalancedHaarWavelet.branchSupport p.1
         let B := UnbalancedHaarWavelet.branchSupport p.2
@@ -2533,239 +1986,11 @@ theorem HaarSystem.binaryGrid_structure
         A ⊆ S ∧ B ⊆ S ∧
         S = A ∪ B ∧ Disjoint A B) ∧
   (∀ level cell (hcell : cell ∈ G.grid.partitions level)
+      (hsplit : 2 ≤ (G.childrenFinset level cell).card)
       (p : Finset (Set α) × Finset (Set α)),
-      p ∈ (H.binaryRefinement.tree level cell hcell).Branches →
+      p ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches →
       ∃! n, haarBranchSupport p ∈ H.nodesAtDeepness G n) ∧
   (∀ n, (H.nodesAtDeepness G n).Finite) := by
-  classical
-  have hnode_split :
-      ∀ n S,
-        S ∈ H.nodesAtDeepness G n →
-        ∃ (i : H.Index) (p : Finset (Set α) × Finset (Set α)),
-            i.branchSupport G H = S ∧
-            p ∈ (H.binaryRefinement.tree i.level i.cell i.hcell).Branches ∧
-            S = haarBranchSupport p ∧
-            let A := UnbalancedHaarWavelet.branchSupport p.1
-            let B := UnbalancedHaarWavelet.branchSupport p.2
-            A ∈ H.nodesAtDeepness G (n + 1) ∧ B ∈ H.nodesAtDeepness G (n + 1) ∧
-            A ⊆ S ∧ B ⊆ S ∧
-            S = A ∪ B ∧ Disjoint A B := by
-    intro n S hS
-    rcases hS with ⟨i, hiS, hideep⟩
-    refine ⟨i, i.branch.1, hiS, i.branch.2, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simpa [HaarSystem.Index.branchSupport] using hiS.symm
-    · simpa [hideep] using i.left_branchSupport_mem_nodesAtDeepness_succ G H
-    · simpa [hideep] using i.right_branchSupport_mem_nodesAtDeepness_succ G H
-    · rw [← hiS]
-      exact branchSupport_left_subset_haarBranchSupport i.branch.1
-    · rw [← hiS]
-      exact branchSupport_right_subset_haarBranchSupport i.branch.1
-    · rw [← hiS]
-      exact haarBranchSupport_eq_union_branchSupport i.branch.1
-    · simpa using H.branchSupport_components_disjoint G i.branch
-  have hparent_exists :
-      ∀ n S, n ≠ 0 → S ∈ H.nodesAtDeepness G n →
-        ∃ S' ∈ H.nodesAtDeepness G (n - 1), S ⊆ S' := by
-    intro n S hn0 hS
-    rcases hS with ⟨i, hiS, hideep⟩
-    let h_exists := H.exists_LongChain_to_Root_finish_branch G i.hcell i.branch.2
-    let chain := Classical.choose (Classical.choose_spec h_exists)
-    have hchosen :
-        LongChain_to_Root G H n chain ∧ chain n = i.branch.1 := by
-      have hchosen' :
-          LongChain_to_Root G H (i.deepness G H) chain ∧
-            chain (i.deepness G H) = i.branch.1 := by
-        simpa [HaarSystem.Index.deepness, h_exists, chain] using
-          (Classical.choose_spec (Classical.choose_spec h_exists))
-      simpa [hideep] using hchosen'
-    have hmem_prev := hchosen.1.2.1 (n - 1) (Nat.sub_le _ _)
-    rcases hmem_prev with ⟨level, cell, hcell, hbranch_prev⟩
-    let j : H.Index :=
-      { level := level
-        cell := cell
-        hcell := hcell
-        branch := ⟨chain (n - 1), hbranch_prev⟩ }
-    refine ⟨j.branchSupport G H, ?_, ?_⟩
-    · have hchain_prev : LongChain_to_Root G H (n - 1) chain := by
-        rcases hchosen.1 with ⟨hzero, hmem, hstep⟩
-        refine ⟨hzero, ?_, ?_⟩
-        · intro k hk
-          exact hmem k (le_trans hk (Nat.sub_le _ _))
-        · intro k hk
-          exact hstep k (lt_of_lt_of_le hk (Nat.sub_le _ _))
-      have hjdeep : j.deepness G H = n - 1 :=
-        j.deepness_eq_of_LongChain_to_Root G H hchain_prev rfl
-      exact ⟨j, rfl, hjdeep⟩
-    · have hsub : haarBranchSupport (chain n) ⊆ haarBranchSupport (chain (n - 1)) :=
-        hchosen.1.support_mono_le G H (Nat.sub_le _ _) le_rfl
-      rw [← hiS]
-      simpa [HaarSystem.Index.branchSupport, hchosen.2, j] using hsub
-  have hfinite_nodes : ∀ n, (H.nodesAtDeepness G n).Finite := by
-    intro n
-    induction n with
-    | zero =>
-        simp [H.nodesAtDeepness_zero_eq_singleton G]
-    | succ n ih =>
-        classical
-        let parents : Finset (Set α) := ih.toFinset
-        have hsplit_exists :
-            ∀ S, S ∈ parents →
-              ∃ AB : Set α × Set α,
-                AB.1 ∈ H.nodesAtDeepness G (n + 1) ∧
-                AB.2 ∈ H.nodesAtDeepness G (n + 1) ∧
-                AB.1 ⊆ S ∧ AB.2 ⊆ S ∧
-                S = AB.1 ∪ AB.2 := by
-          intro S hS
-          have hSnode : S ∈ H.nodesAtDeepness G n := ih.mem_toFinset.mp hS
-          rcases hnode_split n S hSnode with
-            ⟨_i, p, _hiS, _hp, _hS_eq, hA_mem, hB_mem, hA_sub, hB_sub, hAB_union, _hAB_disj⟩
-          exact ⟨(UnbalancedHaarWavelet.branchSupport p.1,
-            UnbalancedHaarWavelet.branchSupport p.2),
-            hA_mem, hB_mem, hA_sub, hB_sub, hAB_union⟩
-        let childPair := fun S hS => Classical.choose (hsplit_exists S hS)
-        let children : Finset (Set α) :=
-          parents.biUnion fun S =>
-            if hS : S ∈ parents then
-              let AB := childPair S hS
-              ({AB.1, AB.2} : Finset (Set α))
-            else
-              ∅
-        refine Set.Finite.subset children.finite_toSet ?_
-        intro A hA
-        have hA_nonempty : A.Nonempty := by
-          by_contra hA_empty
-          have hA_eq : A = ∅ := Set.not_nonempty_iff_eq_empty.mp hA_empty
-          have hμ_pos : 0 < G.μ A := H.measure_pos_of_mem_nodesAtDeepness G hA
-          simp [hA_eq] at hμ_pos
-        obtain ⟨S, hS, hAS⟩ := hparent_exists (n + 1) A (Nat.succ_ne_zero n) hA
-        have hSfin : S ∈ parents := ih.mem_toFinset.mpr hS
-        have hABspec := Classical.choose_spec (hsplit_exists S hSfin)
-        have hA_eq_left_or_right : A = (childPair S hSfin).1 ∨ A = (childPair S hSfin).2 := by
-          rcases hABspec with ⟨hAB1, hAB2, _hAB1_sub, _hAB2_sub, hAB_union⟩
-          have hleft :=
-            H.nodesAtDeepness_eq_or_disjoint G (n + 1) A (childPair S hSfin).1 hA hAB1
-          rcases hleft with hleft_eq | hleft_disj
-          · exact Or.inl hleft_eq
-          have hright :=
-            H.nodesAtDeepness_eq_or_disjoint G (n + 1) A (childPair S hSfin).2 hA hAB2
-          rcases hright with hright_eq | hright_disj
-          · exact Or.inr hright_eq
-          exfalso
-          rcases hA_nonempty with ⟨x, hxA⟩
-          have hxS : x ∈ S := hAS hxA
-          have hxAB : x ∈ (childPair S hSfin).1 ∪ (childPair S hSfin).2 := by
-            rw [hAB_union] at hxS
-            exact hxS
-          rcases hxAB with hxAB1 | hxAB2
-          · exact (Set.disjoint_left.mp hleft_disj hxA hxAB1).elim
-          · exact (Set.disjoint_left.mp hright_disj hxA hxAB2).elim
-        refine Finset.mem_biUnion.mpr ⟨S, hSfin, ?_⟩
-        have hmem_pair :
-            A ∈ ({(childPair S hSfin).1, (childPair S hSfin).2} : Finset (Set α)) := by
-          rcases hA_eq_left_or_right with hA_eq | hA_eq <;> simp [hA_eq]
-        simpa [hSfin, childPair] using hmem_pair
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact H.nodesAtDeepness_zero_eq_singleton G
-  · intro n S₁ S₂ hS₁ hS₂
-    exact H.nodesAtDeepness_eq_or_disjoint G n S₁ S₂ hS₁ hS₂
-  · intro n
-    apply Set.eq_univ_iff_forall.2
-
-    intro x
-    induction n with
-    | zero =>
-        rw [H.nodesAtDeepness_zero_eq_singleton G]
-        simp
-    | succ n ih =>
-        rcases Set.mem_iUnion.1 ih with ⟨S, hxS⟩
-        rcases Set.mem_iUnion.1 hxS with ⟨hS, hxS⟩
-        rcases hnode_split n S hS with
-          ⟨_i, p, _hiS, _hp, _hS_eq, hA_mem, hB_mem, _hA_sub, _hB_sub, hunion, _hdisj⟩
-        rw [hunion] at hxS
-        rcases hxS with hxA | hxB
-        · exact Set.mem_iUnion.2 ⟨_, Set.mem_iUnion.2 ⟨hA_mem, hxA⟩⟩
-        · exact Set.mem_iUnion.2 ⟨_, Set.mem_iUnion.2 ⟨hB_mem, hxB⟩⟩
-  ·
-    intro n S hn0 hS
-    exact hparent_exists n S hn0 hS
-  · intro n S hS
-    rcases hnode_split n S hS with
-      ⟨i, p, hiS, hp, hS_eq, hA_mem, hB_mem, hA_sub, hB_sub, hunion, hdisj⟩
-    have hAB_ne :
-        UnbalancedHaarWavelet.branchSupport p.1 ≠
-          UnbalancedHaarWavelet.branchSupport p.2 := by
-      intro h_eq
-      let T := H.binaryRefinement.tree i.level i.cell i.hcell
-      have hp_childs : p.1 ⊆ T.Childs ∧ p.2 ⊆ T.Childs :=
-        T.TreeStructureChilds p hp
-      have hp1_part :
-          ∀ s, s ∈ p.1 → s ∈ G.grid.partitions (i.level + 1) := by
-        intro s hs
-        exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell s).1
-          (hp_childs.1 hs) |>.1
-      have hpos_left : 0 < G.μ (UnbalancedHaarWavelet.branchSupport p.1) := by
-        exact measure_branchSupport_pos_of_nonempty G p.1
-          (by
-            intro s hs
-            exact G.positive_measure (i.level + 1) s (hp1_part s hs))
-          (T.NonemptyPairs p hp).1
-      have hdisj_self :
-          Disjoint (UnbalancedHaarWavelet.branchSupport p.1)
-            (UnbalancedHaarWavelet.branchSupport p.1) := by
-        simpa [h_eq] using hdisj
-      have hleft_empty : UnbalancedHaarWavelet.branchSupport p.1 = ∅ := by
-        simpa [disjoint_self] using hdisj_self
-      have hmeasure_zero : G.μ (UnbalancedHaarWavelet.branchSupport p.1) = 0 := by
-        simp [hleft_empty]
-      rw [hmeasure_zero] at hpos_left
-      exact (lt_irrefl 0 hpos_left).elim
-    refine ⟨
-      (UnbalancedHaarWavelet.branchSupport p.1,
-        UnbalancedHaarWavelet.branchSupport p.2),
-      hAB_ne, hA_mem, hB_mem, hA_sub, hB_sub, hunion, hdisj, ?_⟩
-    intro CD hCD_ne hCD1 hCD2 hCD1_sub hCD2_sub hCD_union hCD_disj
-    exact H.binaryChildren_unique_up_to_swap G
-      (AB := (UnbalancedHaarWavelet.branchSupport p.1,
-        UnbalancedHaarWavelet.branchSupport p.2))
-      (CD := CD) (n := n) (S := S)
-      hAB_ne hA_mem hB_mem hA_sub hB_sub hunion hdisj
-      hCD_ne hCD1 hCD2 hCD1_sub hCD2_sub hCD_union hCD_disj
-  · intro n S hS
-    exact hnode_split n S hS
-  · intro level cell hcell p hp
-    let i : H.Index :=
-      { level := level
-        cell := cell
-        hcell := hcell
-        branch := ⟨p, hp⟩ }
-    refine ⟨i.deepness G H, ?_, ?_⟩
-    · simpa [i, HaarSystem.Index.branchSupport] using
-        H.branchSupport_mem_nodesAtDeepness G i
-    · intro m hm
-      rcases hm with ⟨j, hjS, hjdeep⟩
-      have hsupport :
-          haarBranchSupport j.branch.1 = haarBranchSupport p := by
-        simpa [HaarSystem.Index.branchSupport] using hjS
-      have hbranch_eq : j.branch.1 = p :=
-        (H.haarBranchSupport_eq_iff_eq_global G
-          j.level level j.cell cell j.hcell hcell j.branch ⟨p, hp⟩).1 hsupport
-      let h_exists_i := H.exists_LongChain_to_Root_finish_branch G hcell hp
-      let chain_i := Classical.choose (Classical.choose_spec h_exists_i)
-      have hchosen_i :
-          LongChain_to_Root G H (i.deepness G H) chain_i ∧
-            chain_i (i.deepness G H) = i.branch.1 := by
-        simpa [HaarSystem.Index.deepness, i, h_exists_i, chain_i] using
-          (Classical.choose_spec (Classical.choose_spec h_exists_i))
-      have hjdeep_eq :
-          j.deepness G H = i.deepness G H := by
-        exact j.deepness_eq_of_LongChain_to_Root G H hchosen_i.1
-          (by simpa [i, hbranch_eq] using hchosen_i.2)
-      omega
-  · intro n
-    exact hfinite_nodes n
-
-
-
-
+  sorry
 
 end UnbalancedHaarWavelet

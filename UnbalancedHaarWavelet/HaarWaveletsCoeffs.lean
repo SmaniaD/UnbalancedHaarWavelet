@@ -184,64 +184,64 @@ theorem FullHaarSystem.integral_function_mul_self_eq_indexL2NormSq
         integral_haarWavelet_mul_self_eq_l2NormSq G.μ
           (branchSupport j.branch.1.1) (branchSupport j.branch.1.2)
           (by
-            rcases j with ⟨n, Q, hQ, p⟩
-            let T := F.binaryRefinement.tree n Q hQ
+            rcases j with ⟨n, Q, hQ, hsplit, p⟩
+            let T := F.binaryRefinement.tree n Q hQ hsplit
             have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
               T.TreeStructureChilds p.1 p.2
             have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.1 hs) |>.1
             have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.2 hs) |>.1
             have hAB_cells : Disjoint p.1.1 p.1.2 := T.DisjointComponents p.1 p.2
             exact disjoint_branchSupport_of_finset_disjoint
               G n p.1.1 p.1.2 hp1_part hp2_part hAB_cells)
           (by
-            rcases j with ⟨n, Q, hQ, p⟩
-            let T := F.binaryRefinement.tree n Q hQ
+            rcases j with ⟨n, Q, hQ, hsplit, p⟩
+            let T := F.binaryRefinement.tree n Q hQ hsplit
             have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
               T.TreeStructureChilds p.1 p.2
             have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.1 hs) |>.1
             exact measurableSet_branchSupport_of_partition G n p.1.1 hp1_part)
           (by
-            rcases j with ⟨n, Q, hQ, p⟩
-            let T := F.binaryRefinement.tree n Q hQ
+            rcases j with ⟨n, Q, hQ, hsplit, p⟩
+            let T := F.binaryRefinement.tree n Q hQ hsplit
             have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
               T.TreeStructureChilds p.1 p.2
             have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.2 hs) |>.1
             exact measurableSet_branchSupport_of_partition G n p.1.2 hp2_part)
           (by
-            rcases j with ⟨n, Q, hQ, p⟩
-            let T := F.binaryRefinement.tree n Q hQ
+            rcases j with ⟨n, Q, hQ, hsplit, p⟩
+            let T := F.binaryRefinement.tree n Q hQ hsplit
             have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
               T.TreeStructureChilds p.1 p.2
             have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
             have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.1 hs) |>.1
             have hp1_pos_cells : ∀ s, s ∈ p.1.1 → 0 < G.μ s := by
               intro s hs
               exact G.positive_measure (n + 1) s (hp1_part s hs)
             exact measure_branchSupport_pos_of_nonempty G p.1.1 hp1_pos_cells hp_nonempty.1)
           (by
-            rcases j with ⟨n, Q, hQ, p⟩
-            let T := F.binaryRefinement.tree n Q hQ
+            rcases j with ⟨n, Q, hQ, hsplit, p⟩
+            let T := F.binaryRefinement.tree n Q hQ hsplit
             have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
               T.TreeStructureChilds p.1 p.2
             have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
             have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
               intro s hs
-              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+              exact (F.binaryRefinement.childs_are_children n Q hQ hsplit s).1
                 (hp_childs.2 hs) |>.1
             have hp2_pos_cells : ∀ s, s ∈ p.1.2 → 0 < G.μ s := by
               intro s hs

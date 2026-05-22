@@ -49,10 +49,6 @@ structure Grid where
   grid : NestedFinitePartitionSequence (α := α)
   /-- Every elements of the partition has positive measure -/
   positive_measure : ∀ n s, s ∈ grid.partitions n → μ s > 0
-  /-- Each child cell's measure smaller than its father -/
-  measure_decrease : ∀ (n : ℕ) (s t : Set α),
-      s ∈ grid.partitions (n + 1) → t ∈ grid.partitions n → s ⊆ t →
-       μ s <  μ t
 
 
 
@@ -141,13 +137,17 @@ lemma Grid.exists_child_containing_of_lt
 
 
 structure BinaryRefinementOfGrid (G : Grid (α := α)) [DecidableEq (Set α)] where
-  tree : ∀ n (Q : Set α), Q ∈ G.grid.partitions n → BinaryTreeWithRootandTops (Set α)
-  childs_are_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n) (s : Set α),
-      s ∈ (tree n Q hQ).Childs ↔ s ∈ G.children n Q
-  tops_are_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n) (s : Set α),
-      s ∈ (tree n Q hQ).Tops ↔ s ∈ G.children n Q
-  root_contains_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n) (s : Set α),
-      s ∈ G.children n Q → s ∈ Combinatorial_Support (tree n Q hQ).Root
+  tree : ∀ n (Q : Set α), Q ∈ G.grid.partitions n →
+    2 ≤ (G.childrenFinset n Q).card → BinaryTreeWithRootandTops (Set α)
+  childs_are_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+      (h2 : 2 ≤ (G.childrenFinset n Q).card) (s : Set α),
+      s ∈ (tree n Q hQ h2).Childs ↔ s ∈ G.children n Q
+  tops_are_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+      (h2 : 2 ≤ (G.childrenFinset n Q).card) (s : Set α),
+      s ∈ (tree n Q hQ h2).Tops ↔ s ∈ G.children n Q
+  root_contains_children : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+      (h2 : 2 ≤ (G.childrenFinset n Q).card) (s : Set α),
+      s ∈ G.children n Q → s ∈ Combinatorial_Support (tree n Q hQ h2).Root
 
 /-- If a natural number is `< 2`, then it is either `0` or `1`. -/
 lemma card_lt_two_eq_zero_or_one (k : ℕ) (hk : k < 2) : k = 0 ∨ k = 1 := by
@@ -287,34 +287,26 @@ theorem Grid.eq_only_child_of_children_card_eq_one
     simpa [ht_eq_s] using hx_t
   refine ⟨s, hs_mem_child, Set.Subset.antisymm hQ_sub_s hs_sub_Q⟩
 
-/-- Having exactly one child is impossible for a cell in a Grid,
-    because child measures strictly decrease. -/
-theorem Grid.not_children_card_eq_one
+/-- If `Q` has exactly one child, then every child of `Q` is equal to `Q`. -/
+theorem Grid.child_eq_cell_of_children_card_eq_one
     (G : Grid (α := α))
-    (n : ℕ) (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
-  :
-    ¬ (G.childrenFinset n Q).card = 1 := by
+    (n : ℕ) (Q s : Set α)
+    (hcard : (G.childrenFinset n Q).card = 1)
+    (hQ : Q ∈ G.grid.partitions n)
+    (hs : s ∈ G.children n Q) :
+    s = Q := by
   classical
-  intro hcard
-  obtain ⟨s, hs_child, hQ_eq_s⟩ :=
+  obtain ⟨t, ht_child, hQ_eq_t⟩ :=
     G.eq_only_child_of_children_card_eq_one n Q hcard hQ
-  have hs_part : s ∈ G.grid.partitions (n + 1) := hs_child.1
-  have hs_sub : s ⊆ Q := hs_child.2
-  have hμQ_lt_self : G.μ Q < G.μ Q := by
-    simpa [hQ_eq_s] using G.measure_decrease n s Q hs_part hQ hs_sub
-  exact (lt_irrefl (G.μ Q)) hμQ_lt_self
-
-/-- Conclusion: every partition element has at least two children. -/
-theorem Grid.all_partition_elements_have_two_children
-    (G : Grid (α := α)) :
-    ∀ n (Q : Set α), Q ∈ G.grid.partitions n → (G.childrenFinset n Q).card ≥ 2 := by
-  classical
-  intro n Q hQ
-  by_contra h_not_ge_two
-  have hcard1 : (G.childrenFinset n Q).card = 1 :=
-    G.children_card_eq_one_of_not_ge_two n Q hQ h_not_ge_two
-  have hnot1 : ¬ (G.childrenFinset n Q).card = 1 :=
-    G.not_children_card_eq_one n Q hQ
-  exact hnot1 hcard1
+  have hs_fin : s ∈ G.childrenFinset n Q := (G.mem_childrenFinset_iff n Q s).2 hs
+  have ht_fin : t ∈ G.childrenFinset n Q := (G.mem_childrenFinset_iff n Q t).2 ht_child
+  obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hcard
+  have hs_eq_u : s = u := by
+    have : s ∈ ({u} : Finset (Set α)) := by simpa [hu] using hs_fin
+    simpa using this
+  have ht_eq_u : t = u := by
+    have : t ∈ ({u} : Finset (Set α)) := by simpa [hu] using ht_fin
+    simpa using this
+  rw [hs_eq_u, ← ht_eq_u, ← hQ_eq_t]
 
   end  UnbalancedHaarWavelet

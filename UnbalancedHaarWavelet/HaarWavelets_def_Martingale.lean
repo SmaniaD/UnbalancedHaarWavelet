@@ -69,16 +69,16 @@ lemma HaarSystem.measurableSet_of_mem_nodesAtDeepness
     MeasurableSet S := by
   obtain ⟨_, _, _, _, _, hnode_split, _⟩ := H.binaryGrid_structure G
   obtain ⟨i, p, _, hp, _, _, _, _, _, h_union, _⟩ := hnode_split n S hS
-  let T := H.binaryRefinement.tree i.level i.cell i.hcell
+  let T := H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit
   have hp_childs : p.1 ⊆ T.Childs ∧ p.2 ⊆ T.Childs :=
     T.TreeStructureChilds p hp
   have hp1_part : ∀ s, s ∈ p.1 → s ∈ G.grid.partitions (i.level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell s).1
+    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
       (hp_childs.1 hs) |>.1
   have hp2_part : ∀ s, s ∈ p.2 → s ∈ G.grid.partitions (i.level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell s).1
+    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
       (hp_childs.2 hs) |>.1
   have hA_meas : MeasurableSet (branchSupport p.1) :=
     measurableSet_branchSupport_of_partition G i.level p.1 hp1_part
@@ -382,16 +382,16 @@ theorem HaarSystem.martingaleFromPartition_one_step
     hnode_split n S hS
   let A := UnbalancedHaarWavelet.branchSupport p.1
   let B := UnbalancedHaarWavelet.branchSupport p.2
-  let T := H.binaryRefinement.tree i.level i.cell i.hcell
+  let T := H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit
   have hp_childs : p.1 ⊆ T.Childs ∧ p.2 ⊆ T.Childs :=
     T.TreeStructureChilds p hp
   have hp1_part : ∀ s, s ∈ p.1 → s ∈ G.grid.partitions (i.level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell s).1
+    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
       (hp_childs.1 hs) |>.1
   have hp2_part : ∀ s, s ∈ p.2 → s ∈ G.grid.partitions (i.level + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell s).1
+    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
       (hp_childs.2 hs) |>.1
   have hA_meas : MeasurableSet A := by
     dsimp [A]
@@ -1825,13 +1825,13 @@ lemma HaarSystem.wavelet_eq_of_branchSupport_eq
     (hsupp : i.branchSupport G H = j.branchSupport G H) :
     H.wavelet G i = H.wavelet G j := by
   classical
-  rcases i with ⟨ilevel, icell, ihcell, ibranch⟩
-  rcases j with ⟨jlevel, jcell, jhcell, jbranch⟩
+  rcases i with ⟨ilevel, icell, ihcell, ihsplit, ibranch⟩
+  rcases j with ⟨jlevel, jcell, jhcell, jhsplit, jbranch⟩
   dsimp [HaarSystem.Index.branchSupport] at hsupp
   have hbranch_eq :
       ibranch.1 = jbranch.1 :=
     (H.haarBranchSupport_eq_iff_eq_global G
-      ilevel jlevel icell jcell ihcell jhcell ibranch jbranch).1 hsupp
+      ilevel jlevel icell jcell ihcell jhcell ihsplit jhsplit ibranch jbranch).1 hsupp
   funext x
   rw [HaarSystem.wavelet, HaarSystem.wavelet, H.haarWavelets_def, H.haarWavelets_def]
   simp [hbranch_eq]

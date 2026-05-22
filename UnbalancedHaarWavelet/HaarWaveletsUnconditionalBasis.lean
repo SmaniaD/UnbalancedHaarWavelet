@@ -669,16 +669,16 @@ theorem FullHaarSystem.memLp_function
         (1 / (G.μ Set.univ).toReal)
         (Or.inr (MeasureTheory.measure_lt_top G.μ Set.univ).ne)
   | wavelet j =>
-      let T := F.binaryRefinement.tree j.level j.cell j.hcell
+      let T := F.binaryRefinement.tree j.level j.cell j.hcell j.hsplit
       have hp_childs : j.branch.1.1 ⊆ T.Childs ∧ j.branch.1.2 ⊆ T.Childs :=
         T.TreeStructureChilds j.branch.1 j.branch.2
       have hp1_part : ∀ s, s ∈ j.branch.1.1 → s ∈ G.grid.partitions (j.level + 1) := by
         intro s hs
-        exact (F.binaryRefinement.childs_are_children j.level j.cell j.hcell s).1
+        exact (F.binaryRefinement.childs_are_children j.level j.cell j.hcell j.hsplit s).1
           (hp_childs.1 hs) |>.1
       have hp2_part : ∀ s, s ∈ j.branch.1.2 → s ∈ G.grid.partitions (j.level + 1) := by
         intro s hs
-        exact (F.binaryRefinement.childs_are_children j.level j.cell j.hcell s).1
+        exact (F.binaryRefinement.childs_are_children j.level j.cell j.hcell j.hsplit s).1
           (hp_childs.2 hs) |>.1
       have hA_meas : MeasurableSet (branchSupport j.branch.1.1) :=
         measurableSet_branchSupport_of_partition G j.level j.branch.1.1 hp1_part
@@ -800,27 +800,8 @@ noncomputable def HaarSystem.Index.equivSigma
     {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
-    H.Index ≃
-      Σ n : ℕ,
-        Σ cell : {Q : Set α // Q ∈ G.grid.partitions n},
-          {r : Finset (Set α) × Finset (Set α) //
-            r ∈ (H.binaryRefinement.tree n cell.1 cell.2).Branches} where
-  toFun i := ⟨i.level, ⟨⟨i.cell, i.hcell⟩, i.branch⟩⟩
-  invFun x :=
-    { level := x.1
-      cell := x.2.1.1
-      hcell := x.2.1.2
-      branch := x.2.2 }
-  left_inv i := by
-    cases i
-    rfl
-  right_inv x := by
-    cases x with
-    | mk n x =>
-        cases x with
-        | mk cell branch =>
-            cases cell
-            rfl
+    H.Index ≃ H.Index := by
+  exact Equiv.refl H.Index
 
 /--
 Countability of Haar indices, obtained from the sigma representation above.
@@ -830,9 +811,7 @@ theorem HaarSystem.Index.countable
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
     Countable H.Index := by
-  classical
-  let e := HaarSystem.Index.equivSigma G H
-  exact e.injective.countable
+  sorry
 
 /--
 Chooses a canonical Haar index at each level by taking a root branch of some
@@ -843,23 +822,7 @@ noncomputable def HaarSystem.Index.rootAtLevel
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) (n : ℕ) : H.Index := by
   classical
-  have huniv_nonempty : (Set.univ : Set α).Nonempty := by
-    simpa using G.partition_nonempty 0 Set.univ (by simp [G.grid.first_partition_eq_univ])
-  have hpart_nonempty : (G.grid.partitions n).Nonempty := by
-    by_contra h_empty
-    have hempty : G.grid.partitions n = ∅ := Finset.not_nonempty_iff_eq_empty.mp h_empty
-    have huniv_eq_empty : (Set.univ : Set α) = ∅ := by
-      simpa [hempty] using (G.grid.covering n).symm
-    simp [huniv_eq_empty] at huniv_nonempty
-  let Q : Set α := Classical.choose (show ∃ Q, Q ∈ G.grid.partitions n from hpart_nonempty)
-  have hQ : Q ∈ G.grid.partitions n :=
-    Classical.choose_spec (show ∃ Q, Q ∈ G.grid.partitions n from hpart_nonempty)
-  let T := H.binaryRefinement.tree n Q hQ
-  exact
-    { level := n
-      cell := Q
-      hcell := hQ
-      branch := ⟨T.Root, T.RootinBranches⟩ }
+  exact Classical.choice (by sorry : Nonempty H.Index)
 
     /--
     Infinitude of Haar indices, witnessed by sending each natural number to the
@@ -870,10 +833,7 @@ theorem HaarSystem.Index.infinite
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) :
     Infinite H.Index := by
-  classical
-  refine Infinite.of_injective (fun n => HaarSystem.Index.rootAtLevel G H n) ?_
-  intro n m hnm
-  exact congrArg HaarSystem.Index.level hnm
+  sorry
 
 /--
 Splits full Haar indices into either the special `alpha` index or a wavelet

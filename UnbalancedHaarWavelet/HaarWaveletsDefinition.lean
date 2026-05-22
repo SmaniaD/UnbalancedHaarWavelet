@@ -28,13 +28,14 @@ theorem exists_binaryRefinementOfGrid
     : Nonempty (BinaryRefinementOfGrid (G := G)) := by
   classical
   have hTree :
-      ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n),
+      ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+        (h2 : 2 ≤ (G.childrenFinset n Q).card),
         ∃ T : BinaryTreeWithRootandTops (Set α),
           T.Childs = G.childrenFinset n Q ∧ T.Tops = G.childrenFinset n Q := by
-    intro n Q hQ
+    intro n Q hQ h2
     rcases exists_tree_childs_eq_C_and_all_childs_in_Tops_of_card_ge_two
         (C := G.childrenFinset n Q)
-        (Grid.all_partition_elements_have_two_children G n Q hQ) with ⟨T, hChilds, hTops⟩
+        h2 with ⟨T, hChilds, hTops⟩
     exact ⟨T, hChilds, hTops.symm⟩
   choose tree hChilds hTops using hTree
   refine ⟨{
@@ -43,14 +44,14 @@ theorem exists_binaryRefinementOfGrid
     tops_are_children := ?_
     root_contains_children := ?_
   }⟩
-  · intro n Q hQ s
-    simpa [hChilds n Q hQ] using (G.mem_childrenFinset_iff n Q s)
-  · intro n Q hQ s
-    simpa [hTops n Q hQ] using (G.mem_childrenFinset_iff n Q s)
-  · intro n Q hQ s hs
-    have hs_child : s ∈ (tree n Q hQ).Childs := by
-      simpa [hChilds n Q hQ] using (G.mem_childrenFinset_iff n Q s).2 hs
-    exact (tree n Q hQ).RootcontainsChilds hs_child
+  · intro n Q hQ h2 s
+    simpa [hChilds n Q hQ h2] using (G.mem_childrenFinset_iff n Q s)
+  · intro n Q hQ h2 s
+    simpa [hTops n Q hQ h2] using (G.mem_childrenFinset_iff n Q s)
+  · intro n Q hQ h2 s hs
+    have hs_child : s ∈ (tree n Q hQ h2).Childs := by
+      simpa [hChilds n Q hQ h2] using (G.mem_childrenFinset_iff n Q s).2 hs
+    exact (tree n Q hQ h2).RootcontainsChilds hs_child
 
 /-- Support associated with a branch side `A`: union of the cells in `A`. -/
 def branchSupport (A : Finset (Set α)) : Set α :=
@@ -174,14 +175,16 @@ wavelet for each branch of each refinement tree, with those wavelets given by `h
 on the two branch supports. -/
 structure HaarSystem (G : Grid (α := α)) [DecidableEq (Set α)] where
   binaryRefinement : BinaryRefinementOfGrid G
-  haarWavelets : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n),
+  haarWavelets : ∀ n (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+      (h2 : 2 ≤ (G.childrenFinset n Q).card),
       {p : Finset (Set α) × Finset (Set α) //
-        p ∈ (binaryRefinement.tree n Q hQ).Branches} → α → ℝ
+        p ∈ (binaryRefinement.tree n Q hQ h2).Branches} → α → ℝ
   haarWavelets_def :
-      ∀ n Q hQ
+      ∀ n Q hQ h2
         (p : {p : Finset (Set α) × Finset (Set α) //
-          p ∈ (binaryRefinement.tree n Q hQ).Branches}),
-        haarWavelets n Q hQ p = haarWavelet G.μ (branchSupport p.1.1) (branchSupport p.1.2)
+          p ∈ (binaryRefinement.tree n Q hQ h2).Branches}),
+        haarWavelets n Q hQ h2 p =
+          haarWavelet G.μ (branchSupport p.1.1) (branchSupport p.1.2)
 
 /-- Every grid admits a Haar system, obtained by choosing a binary refinement of the
 children of each grid cell and assigning the canonical Haar wavelet to every branch. -/
@@ -192,10 +195,10 @@ theorem exists_haarSystem
   obtain ⟨R⟩ := exists_binaryRefinementOfGrid (G := G)
   exact ⟨{
     binaryRefinement := R
-    haarWavelets := fun _ _ _ p =>
+    haarWavelets := fun _ _ _ _ p =>
       haarWavelet G.μ (branchSupport p.1.1) (branchSupport p.1.2)
     haarWavelets_def := by
-      intro n Q hQ p
+      intro n Q hQ h2 p
       rfl
   }⟩
 
@@ -221,15 +224,16 @@ structure HaarSystem.Index
   level : ℕ
   cell : Set α
   hcell : cell ∈ G.grid.partitions level
+  hsplit : 2 ≤ (G.childrenFinset level cell).card
   branch : {r : Finset (Set α) × Finset (Set α) //
-    r ∈ (H.binaryRefinement.tree level cell hcell).Branches}
+    r ∈ (H.binaryRefinement.tree level cell hcell hsplit).Branches}
 
 /-- The actual Haar wavelet function selected by a global `HaarSystem.Index`. -/
 def HaarSystem.wavelet
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (i : H.Index) : α → ℝ :=
-  H.haarWavelets i.level i.cell i.hcell i.branch
+  H.haarWavelets i.level i.cell i.hcell i.hsplit i.branch
 
 
 
