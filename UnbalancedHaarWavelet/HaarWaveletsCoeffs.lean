@@ -5,7 +5,10 @@ import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Analysis.InnerProductSpace.l2Space
+import Mathlib.Analysis.Normed.Operator.Mul
+import Mathlib.Topology.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.Data.Finset.Image
 import Mathlib.Logic.Denumerable
@@ -31,6 +34,9 @@ namespace UnbalancedHaarWavelet
 
 open UnconditionalCriterion
 open MeasureTheory
+open Filter
+
+open scoped Topology
 
 noncomputable section
 
@@ -97,7 +103,7 @@ The concrete coefficient formula for the full Haar system:
 For wavelet indices, `‖φ_i‖₂²` unfolds to
 `1 / μ(L_i) + 1 / μ(R_i)`, where `L_i` and `R_i` are the two branch supports.
 -/
-def FullHaarSystem.coeffFormula
+def FullHaarSystem.coeff
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
     (f : α → ℝ) (i : F.Index) : ℝ :=
@@ -119,23 +125,452 @@ lemma FullHaarSystem.indexL2NormSq_wavelet
         1 / (G.μ (branchSupport j.branch.1.2)).toReal := rfl
 
 @[simp]
-lemma FullHaarSystem.coeffFormula_alpha
+lemma FullHaarSystem.coeff_alpha
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
     (f : α → ℝ) :
-    F.coeffFormula G f .alpha =
+    F.coeff G f .alpha =
       (∫ x, f x * F.alphaFunction x ∂G.μ) /
         (1 / (G.μ Set.univ).toReal) := rfl
 
 @[simp]
-lemma FullHaarSystem.coeffFormula_wavelet
+lemma FullHaarSystem.coeff_wavelet
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
     (f : α → ℝ) (j : F.toHaarSystem.Index) :
-    F.coeffFormula G f (.wavelet j) =
+    F.coeff G f (.wavelet j) =
       (∫ x, f x * HaarSystem.wavelet G F.toHaarSystem j x ∂G.μ) /
         (1 / (G.μ (branchSupport j.branch.1.1)).toReal +
           1 / (G.μ (branchSupport j.branch.1.2)).toReal) := rfl
+
+/-- The square integral of the father function. -/
+theorem FullHaarSystem.integral_alpha_mul_self_eq_indexL2NormSq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G)) :
+    ∫ x, F.function G .alpha x * F.function G .alpha x ∂G.μ =
+      F.indexL2NormSq G .alpha := by
+  letI : IsFiniteMeasure G.μ := G.isFinite
+  let c : ℝ := 1 / (G.μ Set.univ).toReal
+  have hμuniv_pos : 0 < G.μ Set.univ := by
+    simpa [G.grid.first_partition_eq_univ] using
+      G.positive_measure 0 Set.univ (by simp [G.grid.first_partition_eq_univ])
+  have hμreal_ne : (G.μ Set.univ).toReal ≠ 0 := by
+    exact (ENNReal.toReal_pos hμuniv_pos.ne'
+      (MeasureTheory.measure_lt_top (μ := G.μ) Set.univ).ne).ne'
+  have hfun :
+      (fun x => F.function G .alpha x * F.function G .alpha x)
+        = fun _ => c * c := by
+    funext x
+    simp [FullHaarSystem.function, F.alphaFunction_def, normalizedAlphaFunction, c]
+  rw [hfun, MeasureTheory.integral_const]
+  rw [MeasureTheory.measureReal_def]
+  simp [FullHaarSystem.indexL2NormSq, c, smul_eq_mul, div_eq_mul_inv]
+  field_simp [hμreal_ne]
+
+/-- The square integral of a full Haar vector is exactly the explicit denominator. -/
+theorem FullHaarSystem.integral_function_mul_self_eq_indexL2NormSq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (i : F.Index) :
+    ∫ x, F.function G i x * F.function G i x ∂G.μ =
+      F.indexL2NormSq G i := by
+  letI : IsFiniteMeasure G.μ := G.isFinite
+  cases i with
+  | alpha =>
+      exact F.integral_alpha_mul_self_eq_indexL2NormSq G
+  | wavelet j =>
+      simpa [FullHaarSystem.function, FullHaarSystem.indexL2NormSq, haarWaveletL2NormSq,
+        HaarSystem.wavelet, F.haarWavelets_def] using
+        integral_haarWavelet_mul_self_eq_l2NormSq G.μ
+          (branchSupport j.branch.1.1) (branchSupport j.branch.1.2)
+          (by
+            rcases j with ⟨n, Q, hQ, p⟩
+            let T := F.binaryRefinement.tree n Q hQ
+            have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
+              T.TreeStructureChilds p.1 p.2
+            have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.1 hs) |>.1
+            have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.2 hs) |>.1
+            have hAB_cells : Disjoint p.1.1 p.1.2 := T.DisjointComponents p.1 p.2
+            exact disjoint_branchSupport_of_finset_disjoint
+              G n p.1.1 p.1.2 hp1_part hp2_part hAB_cells)
+          (by
+            rcases j with ⟨n, Q, hQ, p⟩
+            let T := F.binaryRefinement.tree n Q hQ
+            have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
+              T.TreeStructureChilds p.1 p.2
+            have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.1 hs) |>.1
+            exact measurableSet_branchSupport_of_partition G n p.1.1 hp1_part)
+          (by
+            rcases j with ⟨n, Q, hQ, p⟩
+            let T := F.binaryRefinement.tree n Q hQ
+            have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
+              T.TreeStructureChilds p.1 p.2
+            have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.2 hs) |>.1
+            exact measurableSet_branchSupport_of_partition G n p.1.2 hp2_part)
+          (by
+            rcases j with ⟨n, Q, hQ, p⟩
+            let T := F.binaryRefinement.tree n Q hQ
+            have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
+              T.TreeStructureChilds p.1 p.2
+            have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
+            have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.1 hs) |>.1
+            have hp1_pos_cells : ∀ s, s ∈ p.1.1 → 0 < G.μ s := by
+              intro s hs
+              exact G.positive_measure (n + 1) s (hp1_part s hs)
+            exact measure_branchSupport_pos_of_nonempty G p.1.1 hp1_pos_cells hp_nonempty.1)
+          (by
+            rcases j with ⟨n, Q, hQ, p⟩
+            let T := F.binaryRefinement.tree n Q hQ
+            have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
+              T.TreeStructureChilds p.1 p.2
+            have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
+            have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
+              intro s hs
+              exact (F.binaryRefinement.childs_are_children n Q hQ s).1
+                (hp_childs.2 hs) |>.1
+            have hp2_pos_cells : ∀ s, s ∈ p.1.2 → 0 < G.μ s := by
+              intro s hs
+              exact G.positive_measure (n + 1) s (hp2_part s hs)
+            exact measure_branchSupport_pos_of_nonempty G p.1.2 hp2_pos_cells hp_nonempty.2)
+
+/-- The explicit denominator of every full Haar vector is nonzero. -/
+theorem FullHaarSystem.indexL2NormSq_ne_zero
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (i : F.Index) :
+    F.indexL2NormSq G i ≠ 0 := by
+  letI : IsFiniteMeasure G.μ := G.isFinite
+  cases i with
+  | alpha =>
+      have hμuniv_pos : 0 < G.μ Set.univ := by
+        simpa [G.grid.first_partition_eq_univ] using
+          G.positive_measure 0 Set.univ (by simp [G.grid.first_partition_eq_univ])
+      have hμreal_ne : (G.μ Set.univ).toReal ≠ 0 := by
+        exact (ENNReal.toReal_pos hμuniv_pos.ne'
+          (MeasureTheory.measure_lt_top (μ := G.μ) Set.univ).ne).ne'
+      simp [FullHaarSystem.indexL2NormSq, hμreal_ne]
+  | wavelet j =>
+      have hpos : 0 < ∫ x, F.function G (.wavelet j) x *
+          F.function G (.wavelet j) x ∂G.μ := by
+        simpa [FullHaarSystem.function] using
+          HaarSystem.integral_wavelet_mul_self_pos G F.toHaarSystem j
+      have hself := F.integral_function_mul_self_eq_indexL2NormSq G (.wavelet j)
+      rw [hself] at hpos
+      exact ne_of_gt hpos
+
+/-- Full Haar functions are orthogonal, with their explicit square norm on the diagonal. -/
+theorem FullHaarSystem.integral_function_mul_function_eq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (i j : F.Index) :
+    ∫ x, F.function G i x * F.function G j x ∂G.μ =
+      if i = j then F.indexL2NormSq G i else 0 := by
+  classical
+  by_cases hij : i = j
+  · subst hij
+    simp [F.integral_function_mul_self_eq_indexL2NormSq G i]
+  · simp [hij, F.integral_mul_function_eq_zero_of_ne G i j hij]
+
+/-- Products of two full Haar functions are integrable. -/
+theorem FullHaarSystem.integrable_function_mul_function
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (i j : F.Index) :
+    Integrable (fun x => F.function G i x * F.function G j x) G.μ := by
+  letI : IsFiniteMeasure G.μ := G.isFinite
+  cases i with
+  | alpha =>
+      cases j with
+      | alpha =>
+          rw [FullHaarSystem.function, F.alphaFunction_def]
+          let c : ℝ := 1 / (G.μ Set.univ).toReal
+          have hfun :
+              (fun x => normalizedAlphaFunction G x * normalizedAlphaFunction G x)
+                = fun _ => c * c := by
+            funext x
+            simp [normalizedAlphaFunction, c]
+          rw [hfun]
+          exact integrable_const (c * c)
+      | wavelet jw =>
+          rw [FullHaarSystem.function, FullHaarSystem.function, F.alphaFunction_def]
+          let c : ℝ := 1 / (G.μ Set.univ).toReal
+          have hfun :
+              (fun x => normalizedAlphaFunction G x *
+                HaarSystem.wavelet G F.toHaarSystem jw x)
+                = fun x => c * HaarSystem.wavelet G F.toHaarSystem jw x := by
+            funext x
+            simp [normalizedAlphaFunction, c]
+          rw [hfun]
+          exact (HaarSystem.integrable_wavelet G F.toHaarSystem jw).const_mul c
+  | wavelet iw =>
+      cases j with
+      | alpha =>
+          rw [FullHaarSystem.function, FullHaarSystem.function, F.alphaFunction_def]
+          let c : ℝ := 1 / (G.μ Set.univ).toReal
+          have hfun :
+              (fun x => HaarSystem.wavelet G F.toHaarSystem iw x *
+                normalizedAlphaFunction G x)
+                = fun x => c * HaarSystem.wavelet G F.toHaarSystem iw x := by
+            funext x
+            simp [normalizedAlphaFunction, c, mul_comm]
+          rw [hfun]
+          exact (HaarSystem.integrable_wavelet G F.toHaarSystem iw).const_mul c
+      | wavelet jw =>
+          simpa [FullHaarSystem.function] using
+            HaarSystem.integrable_wavelet_mul_wavelet G F.toHaarSystem iw jw
+
+/--
+Finite coefficient recovery: pairing a finite Haar linear combination with `φ_i`
+recovers the coefficient of `φ_i` times its explicit square norm.
+-/
+theorem FullHaarSystem.integral_finset_sum_mul_function_eq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (s : Finset F.Index) (a : F.Index → ℝ) (i : F.Index) :
+    ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ =
+      if i ∈ s then a i * F.indexL2NormSq G i else 0 := by
+  classical
+  have hfun :
+      (fun x => (∑ j ∈ s, a j * F.function G j x) * F.function G i x)
+        =
+      fun x => ∑ j ∈ s, a j * (F.function G j x * F.function G i x) := by
+    funext x
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl ?_
+    intro j hj
+    ring
+  rw [hfun]
+  rw [MeasureTheory.integral_finsetSum]
+  · calc
+      ∑ j ∈ s, ∫ x, a j * (F.function G j x * F.function G i x) ∂G.μ
+          = ∑ j ∈ s, a j * (∫ x, F.function G j x * F.function G i x ∂G.μ) := by
+              refine Finset.sum_congr rfl ?_
+              intro j hj
+              rw [MeasureTheory.integral_const_mul]
+      _ = ∑ j ∈ s, a j * (if j = i then F.indexL2NormSq G j else 0) := by
+              refine Finset.sum_congr rfl ?_
+              intro j hj
+              rw [F.integral_function_mul_function_eq G j i]
+      _ = if i ∈ s then a i * F.indexL2NormSq G i else 0 := by
+              by_cases hi : i ∈ s
+              · rw [Finset.sum_eq_single i]
+                · simp [hi]
+                · intro j hj hji
+                  simp [hji]
+                · intro hi_not
+                  exact (hi_not hi).elim
+              · rw [Finset.sum_eq_zero]
+                · simp [hi]
+                · intro j hj
+                  have hji : j ≠ i := by
+                    intro h
+                    exact hi (h ▸ hj)
+                  simp [hji]
+  · intro j hj
+    exact (F.integrable_function_mul_function G j i).const_mul (a j)
+
+/-- Finite coefficient recovery in normalized form, i.e. using `coeff`. -/
+theorem FullHaarSystem.coeff_finset_sum
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (s : Finset F.Index) (a : F.Index → ℝ) (i : F.Index) :
+    F.coeff G (fun x => ∑ j ∈ s, a j * F.function G j x) i =
+      if i ∈ s then a i else 0 := by
+  classical
+  rw [FullHaarSystem.coeff]
+  rw [F.integral_finset_sum_mul_function_eq G s a i]
+  by_cases hi : i ∈ s
+  · simp [hi, F.indexL2NormSq_ne_zero G i]
+  · simp [hi]
+
+/--
+Coefficient identification from convergence of the integral pairings.
+
+This is the analytic bridge needed for the infinite Schauder expansion.  If the
+finite Haar sums with coefficients `a` converge weakly against every full Haar
+test function to `f`, then each coefficient is the concrete formula
+`∫ f φ_i / ‖φ_i‖₂²`.
+-/
+theorem FullHaarSystem.coeff_eq_of_tendsto_integrals
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (f : α → ℝ) (a : F.Index → ℝ)
+    (hlim : ∀ i : F.Index,
+      Tendsto
+        (fun s : Finset F.Index =>
+          ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ)
+        atTop
+        (𝓝 (∫ x, f x * F.function G i x ∂G.μ))) :
+    ∀ i : F.Index, a i = F.coeff G f i := by
+  classical
+  intro i
+  have h_event_mem : ∀ᶠ s : Finset F.Index in atTop, i ∈ s := by
+    exact eventually_atTop.2 ⟨{i}, by
+      intro s hs
+      exact hs (by simp)⟩
+  have h_event_integral :
+      (fun s : Finset F.Index =>
+          ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ)
+        =ᶠ[atTop]
+      (fun _ : Finset F.Index => a i * F.indexL2NormSq G i) := by
+    filter_upwards [h_event_mem] with s his
+    simpa [his] using F.integral_finset_sum_mul_function_eq G s a i
+  have hlim_coeff :
+      Tendsto
+        (fun s : Finset F.Index =>
+          ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ)
+        atTop
+        (𝓝 (a i * F.indexL2NormSq G i)) := by
+    exact (tendsto_const_nhds.congr' h_event_integral.symm)
+  have hpair :
+      a i * F.indexL2NormSq G i =
+        ∫ x, f x * F.function G i x ∂G.μ :=
+    tendsto_nhds_unique hlim_coeff (hlim i)
+  have hden : F.indexL2NormSq G i ≠ 0 := F.indexL2NormSq_ne_zero G i
+  calc
+    a i = (a i * F.indexL2NormSq G i) / F.indexL2NormSq G i := by
+      field_simp [hden]
+    _ = (∫ x, f x * F.function G i x ∂G.μ) / F.indexL2NormSq G i := by
+      rw [hpair]
+    _ = F.coeff G f i := rfl
+
+/-- The continuous `Lp` functional obtained by pairing with the `i`th full Haar function. -/
+def FullHaarSystem.lpPairingFunctional
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p q : ENNReal) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [ENNReal.HolderConjugate p q]
+    (i : F.Index) :
+    FullHaarLpSpace G p →L[ℝ] ℝ :=
+  ((ContinuousLinearMap.mul ℝ ℝ).lpPairing G.μ p q).flip
+    ((FullHaarSystem.memLp_function G F q i).toLp (F.function G i))
+
+/-- The `Lp` pairing functional is the concrete integral pairing on representatives. -/
+theorem FullHaarSystem.lpPairingFunctional_toLp
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p q : ENNReal) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [ENNReal.HolderConjugate p q]
+    (g : α → ℝ) (hg : MemLp g p G.μ) (i : F.Index) :
+    F.lpPairingFunctional G p q i (hg.toLp g) =
+      ∫ x, g x * F.function G i x ∂G.μ := by
+  let htest : MemLp (F.function G i) q G.μ :=
+    FullHaarSystem.memLp_function G F q i
+  rw [FullHaarSystem.lpPairingFunctional]
+  change (ContinuousLinearMap.mul ℝ ℝ).lpPairing G.μ p q (hg.toLp g)
+      (htest.toLp (F.function G i)) =
+    ∫ x, g x * F.function G i x ∂G.μ
+  rw [ContinuousLinearMap.lpPairing_eq_integral]
+  apply integral_congr_ae
+  filter_upwards [MemLp.coeFn_toLp hg, MemLp.coeFn_toLp htest] with x hxg hxi
+  simp [hxg, hxi]
+
+/--
+If a full-Haar `Lp` expansion with coefficients `a` converges to `f`, then those coefficients
+are exactly the concrete formulas `∫ f φ_i / ‖φ_i‖₂²`.
+-/
+theorem FullHaarSystem.coeff_eq_of_hasSum_Lp
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (p q : ENNReal) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [ENNReal.HolderConjugate p q]
+    (f : α → ℝ) (hf : MemLp f p G.μ)
+    (a : F.Index → ℝ)
+    (hsum :
+      HasSum
+        (fun i : F.Index =>
+          a i • (FullHaarSystem.memLp_function G F p i).toLp (F.function G i))
+        (hf.toLp f)) :
+    ∀ i : F.Index, a i = F.coeff G f i := by
+  classical
+  let hhaar : ∀ i : F.Index, MemLp (F.function G i) p G.μ :=
+    fun i => FullHaarSystem.memLp_function G F p i
+  refine F.coeff_eq_of_tendsto_integrals G f a ?_
+  intro i
+  let L : FullHaarLpSpace G p →L[ℝ] ℝ := F.lpPairingFunctional G p q i
+  have hsumL :
+      HasSum
+        (fun j : F.Index => L (a j • (hhaar j).toLp (F.function G j)))
+        (L (hf.toLp f)) :=
+    hsum.mapL L
+  have htarget : L (hf.toLp f) = ∫ x, f x * F.function G i x ∂G.μ := by
+    exact F.lpPairingFunctional_toLp G p q f hf i
+  have hpartial :
+      (fun s : Finset F.Index =>
+          ∑ j ∈ s, L (a j • (hhaar j).toLp (F.function G j)))
+        =
+      (fun s : Finset F.Index =>
+          ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ) := by
+    funext s
+    calc
+      ∑ j ∈ s, L (a j • (hhaar j).toLp (F.function G j))
+          = L (∑ j ∈ s, a j • (hhaar j).toLp (F.function G j)) := by
+              rw [map_sum]
+      _ = L (((MeasureTheory.memLp_finsetSum s
+              (fun j _ => (hhaar j).const_smul (a j)))).toLp
+              (fun x => ∑ j ∈ s, a j * F.function G j x)) := by
+              rw [toLp_finsetSum_const_smul p s (fun j => F.function G j) hhaar a]
+      _ = ∫ x, (∑ j ∈ s, a j * F.function G j x) * F.function G i x ∂G.μ := by
+              exact F.lpPairingFunctional_toLp G p q
+                (fun x => ∑ j ∈ s, a j * F.function G j x)
+                (MeasureTheory.memLp_finsetSum s
+                  (fun j _ => (hhaar j).const_smul (a j))) i
+  rw [← htarget]
+  rw [← hpartial]
+  exact hsumL
+
+/--
+Consequently, any full-Haar `Lp` representation of `f` is the representation with the
+concrete coefficient formula.
+-/
+theorem FullHaarSystem.hasSum_coeff_of_hasSum_Lp
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    [DecidableEq F.Index]
+    (p q : ENNReal) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [ENNReal.HolderConjugate p q]
+    (f : α → ℝ) (hf : MemLp f p G.μ)
+    (a : F.Index → ℝ)
+    (hsum :
+      HasSum
+        (fun i : F.Index =>
+          a i • (FullHaarSystem.memLp_function G F p i).toLp (F.function G i))
+        (hf.toLp f)) :
+    HasSum
+      (fun i : F.Index =>
+        F.coeff G f i • (FullHaarSystem.memLp_function G F p i).toLp (F.function G i))
+      (hf.toLp f) := by
+  let hhaar : ∀ i : F.Index, MemLp (F.function G i) p G.μ :=
+    fun i => FullHaarSystem.memLp_function G F p i
+  have hsum' :
+      HasSum
+        (fun i : F.Index => a i • (hhaar i).toLp (F.function G i))
+        (hf.toLp f) := hsum
+  have hcoeff := F.coeff_eq_of_hasSum_Lp G p q f hf a hsum'
+  have hterms :
+      (fun i : F.Index => a i • (hhaar i).toLp (F.function G i))
+        =
+      (fun i : F.Index =>
+        F.coeff G f i • (hhaar i).toLp (F.function G i)) := by
+    funext i
+    rw [hcoeff i]
+  simpa [hhaar, hterms] using hsum'
 
 end
 
