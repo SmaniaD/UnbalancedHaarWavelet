@@ -1488,7 +1488,7 @@ lemma HaarSystem.sum_by_deepness_filter
               intro k hk
               by_cases hak : a.deepness G H + 1 = k
               · simp [Finset.filter_insert, ha, hak]
-              · simp [Finset.filter_insert, ha, hak]
+              · simp [Finset.filter_insert, hak]
         _ =
             (∑ k ∈ Finset.range (N + 1),
               if a.deepness G H + 1 = k then F a else 0) +
