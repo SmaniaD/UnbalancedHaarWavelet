@@ -647,6 +647,236 @@ theorem FullHaarSystem.hasFiniteSignBound_complex_of_memLp
     _ = 2 * C0 * ‖∑ n ∈ s, a n • xC n‖ := by ring
 
 /--
+Complex finite-sign control for the complexified full Haar family with its
+natural abstract index `F.Index`.
+-/
+theorem FullHaarSystem.hasFiniteSignBound_complex_abstractIndex_of_memLp
+    {α : Type*} [MeasurableSpace α]
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p : ENNReal) [Fact (1 ≤ p)]
+    (hp_one : 1 < p) (hfin : p ≠ ⊤)
+    (hC : 0 ≤ Burkholder.pStar p.toReal - 1)
+    (hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ) :
+    HasFiniteSignBound (𝕜 := ℂ)
+      (fullHaarLpFamilyComplex G F p hmem)
+      (2 * (Burkholder.pStar p.toReal - 1)) := by
+  classical
+  intro s a ε hε
+  let C0 : ℝ := Burkholder.pStar p.toReal - 1
+  let xR : F.Index → FullHaarLpSpace G p :=
+    fun i => (hmem i).toLp (F.function G i)
+  let xC : F.Index → FullHaarLpSpaceComplex G p :=
+    fullHaarLpFamilyComplex G F p hmem
+  let εR : F.Index → ℝ := fun i => (ε i).re
+  have hεR : ∀ i ∈ s, εR i = 1 ∨ εR i = -1 := by
+    intro i hi
+    rcases hε i hi with h | h
+    · left
+      simp [εR, h]
+    · right
+      simp [εR, h]
+  have hε_im_zero : ∀ i ∈ s, (ε i).im = 0 := by
+    intro i hi
+    rcases hε i hi with h | h <;> simp [h]
+  let plainCFun : α → ℂ := fun y => ∑ i ∈ s, a i * (F.function G i y : ℂ)
+  let signCFun : α → ℂ := fun y => ∑ i ∈ s, (ε i * a i) * (F.function G i y : ℂ)
+  let plainReFun : α → ℝ := fun y => ∑ i ∈ s, (a i).re * F.function G i y
+  let plainImFun : α → ℝ := fun y => ∑ i ∈ s, (a i).im * F.function G i y
+  let signReFun : α → ℝ := fun y => ∑ i ∈ s, (εR i * (a i).re) * F.function G i y
+  let signImFun : α → ℝ := fun y => ∑ i ∈ s, (εR i * (a i).im) * F.function G i y
+  have hplainC_mem : MeasureTheory.MemLp plainCFun p G.μ := by
+    dsimp [plainCFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => ((hmem i).ofReal (K := ℂ)).const_smul (a i))
+  have hsignC_mem : MeasureTheory.MemLp signCFun p G.μ := by
+    dsimp [signCFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => ((hmem i).ofReal (K := ℂ)).const_smul (ε i * a i))
+  have hplainRe_mem : MeasureTheory.MemLp plainReFun p G.μ := by
+    dsimp [plainReFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => (hmem i).const_smul ((a i).re))
+  have hplainIm_mem : MeasureTheory.MemLp plainImFun p G.μ := by
+    dsimp [plainImFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => (hmem i).const_smul ((a i).im))
+  have hsignRe_mem : MeasureTheory.MemLp signReFun p G.μ := by
+    dsimp [signReFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => (hmem i).const_smul (εR i * (a i).re))
+  have hsignIm_mem : MeasureTheory.MemLp signImFun p G.μ := by
+    dsimp [signImFun]
+    exact MeasureTheory.memLp_finsetSum s
+      (fun i _ => (hmem i).const_smul (εR i * (a i).im))
+  have hsign_real :
+      HasFiniteSignBound (𝕜 := ℝ) xR C0 := by
+    simpa [xR, C0, fullHaarLpFamily] using
+      FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp G F p hp_one hfin hC hmem
+  have hre_bound :
+      ‖∑ i ∈ s, (εR i * (a i).re) • xR i‖
+        ≤ C0 * ‖∑ i ∈ s, (a i).re • xR i‖ :=
+    hsign_real s (fun i => (a i).re) εR hεR
+  have him_bound :
+      ‖∑ i ∈ s, (εR i * (a i).im) • xR i‖
+        ≤ C0 * ‖∑ i ∈ s, (a i).im • xR i‖ :=
+    hsign_real s (fun i => (a i).im) εR hεR
+  have hsignC_sum :
+      ∑ i ∈ s, (ε i * a i) • xC i = hsignC_mem.toLp signCFun := by
+    rw [toLp_finsetSum_const_smul_complex p s
+      (fun i => fun y => (F.function G i y : ℂ))
+      (fun i => (hmem i).ofReal (K := ℂ)) (fun i => ε i * a i)]
+  have hplainC_sum :
+      ∑ i ∈ s, a i • xC i = hplainC_mem.toLp plainCFun := by
+    rw [toLp_finsetSum_const_smul_complex p s
+      (fun i => fun y => (F.function G i y : ℂ))
+      (fun i => (hmem i).ofReal (K := ℂ)) a]
+  have hsignRe_sum :
+      ∑ i ∈ s, (εR i * (a i).re) • xR i = hsignRe_mem.toLp signReFun := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i)
+      (fun i => hmem i) (fun i => εR i * (a i).re)]
+  have hsignIm_sum :
+      ∑ i ∈ s, (εR i * (a i).im) • xR i = hsignIm_mem.toLp signImFun := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i)
+      (fun i => hmem i) (fun i => εR i * (a i).im)]
+  have hplainRe_sum :
+      ∑ i ∈ s, (a i).re • xR i = hplainRe_mem.toLp plainReFun := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i)
+      (fun i => hmem i) (fun i => (a i).re)]
+  have hplainIm_sum :
+      ∑ i ∈ s, (a i).im • xR i = hplainIm_mem.toLp plainImFun := by
+    rw [toLp_finsetSum_const_smul p s (fun i => F.function G i)
+      (fun i => hmem i) (fun i => (a i).im)]
+  have hsign_re_fun : (fun y => (signCFun y).re) = signReFun := by
+    funext y
+    change Complex.reAddGroupHom (∑ i ∈ s, (ε i * a i) * (F.function G i y : ℂ)) =
+      ∑ i ∈ s, (εR i * (a i).re) * F.function G i y
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hεim : (ε i).im = 0 := hε_im_zero i hi
+    simp [εR, hεim, Complex.mul_re, mul_assoc, mul_comm]
+  have hsign_im_fun : (fun y => (signCFun y).im) = signImFun := by
+    funext y
+    change Complex.imAddGroupHom (∑ i ∈ s, (ε i * a i) * (F.function G i y : ℂ)) =
+      ∑ i ∈ s, (εR i * (a i).im) * F.function G i y
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hεim : (ε i).im = 0 := hε_im_zero i hi
+    simp [εR, hεim, Complex.mul_re, Complex.mul_im, mul_assoc, mul_comm]
+  have hplain_re_fun : (fun y => (plainCFun y).re) = plainReFun := by
+    funext y
+    change Complex.reAddGroupHom (∑ i ∈ s, a i * (F.function G i y : ℂ)) =
+      ∑ i ∈ s, (a i).re * F.function G i y
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    simp [Complex.mul_re]
+  have hplain_im_fun : (fun y => (plainCFun y).im) = plainImFun := by
+    funext y
+    change Complex.imAddGroupHom (∑ i ∈ s, a i * (F.function G i y : ℂ)) =
+      ∑ i ∈ s, (a i).im * F.function G i y
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    simp [Complex.mul_im]
+  have hsign_re_norm :
+      ‖hsignC_mem.re.toLp (fun y => (signCFun y).re)‖ =
+        ‖∑ i ∈ s, (εR i * (a i).re) • xR i‖ := by
+    rw [hsignRe_sum]
+    apply congrArg norm
+    exact MeasureTheory.MemLp.toLp_congr hsignC_mem.re hsignRe_mem
+      (Filter.Eventually.of_forall (fun y => congrFun hsign_re_fun y))
+  have hsign_im_norm :
+      ‖hsignC_mem.im.toLp (fun y => (signCFun y).im)‖ =
+        ‖∑ i ∈ s, (εR i * (a i).im) • xR i‖ := by
+    rw [hsignIm_sum]
+    apply congrArg norm
+    exact MeasureTheory.MemLp.toLp_congr hsignC_mem.im hsignIm_mem
+      (Filter.Eventually.of_forall (fun y => congrFun hsign_im_fun y))
+  have hplain_re_norm :
+      ‖∑ i ∈ s, (a i).re • xR i‖ ≤ ‖∑ i ∈ s, a i • xC i‖ := by
+    rw [hplainRe_sum, hplainC_sum]
+    calc
+      ‖hplainRe_mem.toLp plainReFun‖
+          = ‖hplainC_mem.re.toLp (fun y => (plainCFun y).re)‖ := by
+              apply congrArg norm
+              exact (MeasureTheory.MemLp.toLp_congr hplainC_mem.re hplainRe_mem
+                (Filter.Eventually.of_forall (fun y => congrFun hplain_re_fun y))).symm
+      _ ≤ ‖hplainC_mem.toLp plainCFun‖ := norm_toLp_re_le_complex hplainC_mem
+  have hplain_im_norm :
+      ‖∑ i ∈ s, (a i).im • xR i‖ ≤ ‖∑ i ∈ s, a i • xC i‖ := by
+    rw [hplainIm_sum, hplainC_sum]
+    calc
+      ‖hplainIm_mem.toLp plainImFun‖
+          = ‖hplainC_mem.im.toLp (fun y => (plainCFun y).im)‖ := by
+              apply congrArg norm
+              exact (MeasureTheory.MemLp.toLp_congr hplainC_mem.im hplainIm_mem
+                (Filter.Eventually.of_forall (fun y => congrFun hplain_im_fun y))).symm
+      _ ≤ ‖hplainC_mem.toLp plainCFun‖ := norm_toLp_im_le_complex hplainC_mem
+  have hdecomp :
+      hsignC_mem.toLp signCFun =
+        ((hsignC_mem.re).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).re : ℂ))
+          + (Complex.I : ℂ) •
+            ((hsignC_mem.im).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).im : ℂ)) := by
+    let hreC := (hsignC_mem.re).ofReal (K := ℂ)
+    let himC := (hsignC_mem.im).ofReal (K := ℂ)
+    calc
+      hsignC_mem.toLp signCFun
+          = (hreC.add (himC.const_smul (Complex.I : ℂ))).toLp
+              (fun y => ((signCFun y).re : ℂ) + (Complex.I : ℂ) * ((signCFun y).im : ℂ)) := by
+              apply MeasureTheory.MemLp.toLp_congr
+              exact Filter.Eventually.of_forall (fun y => by
+                rw [Complex.ext_iff]
+                simp)
+      _ = hreC.toLp (fun y => ((signCFun y).re : ℂ))
+            + (himC.const_smul (Complex.I : ℂ)).toLp
+                ((Complex.I : ℂ) • fun y => ((signCFun y).im : ℂ)) := by
+              exact MeasureTheory.MemLp.toLp_add _ _
+      _ = hreC.toLp (fun y => ((signCFun y).re : ℂ))
+            + (Complex.I : ℂ) • himC.toLp (fun y => ((signCFun y).im : ℂ)) := by
+              rw [MeasureTheory.MemLp.toLp_const_smul]
+  have hsign_le_components :
+      ‖∑ i ∈ s, (ε i * a i) • xC i‖
+        ≤ ‖∑ i ∈ s, (εR i * (a i).re) • xR i‖
+          + ‖∑ i ∈ s, (εR i * (a i).im) • xR i‖ := by
+    rw [hsignC_sum, hdecomp]
+    calc
+      ‖((hsignC_mem.re).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).re : ℂ))
+          + (Complex.I : ℂ) •
+            ((hsignC_mem.im).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).im : ℂ))‖
+          ≤ ‖((hsignC_mem.re).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).re : ℂ))‖
+              + ‖(Complex.I : ℂ) •
+                ((hsignC_mem.im).ofReal (K := ℂ)).toLp (fun y => ((signCFun y).im : ℂ))‖ :=
+            norm_add_le _ _
+      _ = ‖hsignC_mem.re.toLp (fun y => (signCFun y).re)‖
+              + ‖hsignC_mem.im.toLp (fun y => (signCFun y).im)‖ := by
+            rw [norm_smul, Complex.norm_I, one_mul]
+            exact congrArg₂ (fun x y => x + y)
+              (norm_toLp_ofReal_complex_eq (hf := hsignC_mem.re))
+              (norm_toLp_ofReal_complex_eq (hf := hsignC_mem.im))
+      _ = ‖∑ i ∈ s, (εR i * (a i).re) • xR i‖
+              + ‖∑ i ∈ s, (εR i * (a i).im) • xR i‖ := by
+            rw [hsign_re_norm, hsign_im_norm]
+  calc
+    ‖∑ i ∈ s, (ε i * a i) • fullHaarLpFamilyComplex G F p hmem i‖
+        = ‖∑ i ∈ s, (ε i * a i) • xC i‖ := by rfl
+    _ ≤ ‖∑ i ∈ s, (εR i * (a i).re) • xR i‖
+          + ‖∑ i ∈ s, (εR i * (a i).im) • xR i‖ := hsign_le_components
+    _ ≤ C0 * ‖∑ i ∈ s, (a i).re • xR i‖
+          + C0 * ‖∑ i ∈ s, (a i).im • xR i‖ :=
+        add_le_add hre_bound him_bound
+    _ ≤ C0 * ‖∑ i ∈ s, a i • xC i‖
+          + C0 * ‖∑ i ∈ s, a i • xC i‖ :=
+        add_le_add
+          (mul_le_mul_of_nonneg_left hplain_re_norm hC)
+          (mul_le_mul_of_nonneg_left hplain_im_norm hC)
+    _ = 2 * C0 * ‖∑ i ∈ s, a i • fullHaarLpFamilyComplex G F p hmem i‖ := by
+      simp [xC]
+      ring
+
+/--
 Shows each full Haar function is in `Lp`.
 
 `alpha` is a normalized constant function, and a wavelet is a difference of two
@@ -871,55 +1101,62 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound
       x hx_dense hx_ne C hC h_sign
 
 /--
-Abstract-index version of the generic final step.
+Complex-valued finite-sign final step for the enumerated full Haar family.
 
-If the full Haar family indexed by `F.Index` has dense span, no zero vectors,
-and a finite-sign bound, then it is an unconditional Schauder basis with
-abstract index `F.Index`.
+The density and nonzero-vector hypotheses are derived from the Haar theory
+itself; the remaining analytic input is the finite-sign bound.
 -/
-theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
-  {α : Type*} [MeasurableSpace α]
-    (G : Grid (α := α)) [DecidableEq (Set α)]
-    (F : FullHaarSystem (G := G))
-    (p : ENNReal)
-  [Fact (1 ≤ p)]
-    (x : F.Index → FullHaarLpSpace G p)
-    (hx_dense : HasDenseSpan (𝕜 := ℝ) x)
-    (hx_ne : ∀ i, x i ≠ 0)
-    (C : ℝ)
-    (hC : 0 ≤ C)
-    (h_sign : HasFiniteSignBound (𝕜 := ℝ) x C) :
-    ∃ b : UnconditionalSchauderBasisAbstractIndex ℝ F.Index (FullHaarLpSpace G p),
-      b.basis = x := by
-  exact
-    UnconditionalCriterion.exists_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
-      x hx_dense hx_ne C hC h_sign
-
-/-- Complex-valued version of the generic final step. -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Complex
   {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
     (p : ENNReal)
   [Fact (1 ≤ p)]
+    (hfin : p ≠ ⊤)
     (e : ℕ ≃ F.Index)
-    (x : ℕ → FullHaarLpSpaceComplex G p)
-    (hx_dense : HasDenseSpan (𝕜 := ℂ) x)
-    (hx_ne : ∀ n, x n ≠ 0)
     (C : ℝ)
     (hC : 0 ≤ C)
-    (h_sign : HasFiniteSignBound (𝕜 := ℂ) x C) :
-    ∃ b : UnconditionalSchauderBasis ℂ (FullHaarLpSpaceComplex G p), b.basis = x := by
-  let _ := e
-  exact
+    (h_sign : HasFiniteSignBound (𝕜 := ℂ)
+      (fun n =>
+        ((FullHaarSystem.memLp_function G F p (e n)).ofReal (K := ℂ)).toLp
+          (fun x => (F.function G (e n) x : ℂ)))
+      C) :
+    ∃ b : UnconditionalSchauderBasis ℂ (FullHaarLpSpaceComplex G p),
+      b.basis = (fun n =>
+        ((FullHaarSystem.memLp_function G F p (e n)).ofReal (K := ℂ)).toLp
+          (fun x => (F.function G (e n) x : ℂ))) := by
+  classical
+  let hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ :=
+    FullHaarSystem.memLp_function G F p
+  let x : ℕ → FullHaarLpSpaceComplex G p :=
+    fun n => ((hmem (e n)).ofReal (K := ℂ)).toLp
+      (fun y => (F.function G (e n) y : ℂ))
+  have hx_ne : ∀ n, x n ≠ 0 := by
+    intro n
+    simpa [x] using FullHaarSystem.toLp_function_complex_ne_zero G F p hmem (e n)
+  have hrange : Set.range x = Set.range (fullHaarLpFamilyComplex G F p hmem) := by
+    ext y
+    constructor
+    · rintro ⟨n, rfl⟩
+      exact ⟨e n, rfl⟩
+    · rintro ⟨i, rfl⟩
+      exact ⟨e.symm i, by simp [x, fullHaarLpFamilyComplex]⟩
+  have hx_dense : HasDenseSpan (𝕜 := ℂ) x := by
+    rw [HasDenseSpan]
+    simpa [x, hrange] using
+      (dense_iff_closure_eq.mp (fullHaarFamilyComplex_dense G F p hfin hmem))
+  have h_sign_x : HasFiniteSignBound (𝕜 := ℂ) x C := by
+    simpa [x, hmem] using h_sign
+  rcases
     UnconditionalCriterion.exists_unconditionalSchauderBasis_of_finiteSignBound
-      x hx_dense hx_ne C hC h_sign
+      x hx_dense hx_ne C hC h_sign_x with ⟨b, hb⟩
+  exact ⟨b, by simpa [x, hmem] using hb⟩
 
 /--
 The full real Haar family, with its natural abstract index `F.Index`, is an
 unconditional Schauder basis of `L^p`, for `1 < p < ∞`.
 -/
-theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_BurkholderSignBound_Real
+theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Real
   {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
@@ -954,8 +1191,55 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_Burkhol
     simpa [x] using
       FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp G F p hp_one hfin hC hmem
   rcases
-    (exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
-      G F p x hx_dense hx_ne (Burkholder.pStar p.toReal - 1) hC h_sign) with ⟨b, hb⟩
+    (UnconditionalCriterion.exists_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
+      x hx_dense hx_ne (Burkholder.pStar p.toReal - 1) hC h_sign) with ⟨b, hb⟩
+  exact ⟨b, by simpa [x, hmem] using hb⟩
+
+/--
+The full complexified Haar family, with its natural abstract index `F.Index`,
+is an unconditional Schauder basis of complex-valued `L^p`, for `1 < p < ∞`.
+-/
+theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Complex
+  {α : Type*} [MeasurableSpace α]
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (F : FullHaarSystem (G := G))
+    (p : ENNReal)
+  [Fact (1 ≤ p)]
+    (hp_one : 1 < p)
+    (hp_top : p < ⊤) :
+    ∃ b : UnconditionalSchauderBasisAbstractIndex ℂ F.Index (FullHaarLpSpaceComplex G p),
+      b.basis =
+        fullHaarLpFamilyComplex G F p (fun i => FullHaarSystem.memLp_function G F p i) := by
+  let hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ :=
+    FullHaarSystem.memLp_function G F p
+  have hfin : p ≠ ⊤ := ne_of_lt hp_top
+  have hp_one_real : 1 < p.toReal := by
+    exact (ENNReal.toReal_lt_toReal (by simp) hfin).2 hp_one
+  have hC0 : 0 ≤ Burkholder.pStar p.toReal - 1 := by
+    have hpstar_ge_one : 1 ≤ Burkholder.pStar p.toReal := by
+      calc
+        1 ≤ p.toReal := le_of_lt hp_one_real
+        _ ≤ Burkholder.pStar p.toReal := by
+          simp [Burkholder.pStar, Majorants.pStar]
+    linarith
+  let C : ℝ := 2 * (Burkholder.pStar p.toReal - 1)
+  have hC : 0 ≤ C := by
+    dsimp [C]
+    nlinarith
+  let x : F.Index → FullHaarLpSpaceComplex G p := fullHaarLpFamilyComplex G F p hmem
+  have hx_ne : ∀ i, x i ≠ 0 := by
+    intro i
+    simpa [x] using FullHaarSystem.toLp_function_complex_ne_zero G F p hmem i
+  have hx_dense : HasDenseSpan (𝕜 := ℂ) x := by
+    rw [HasDenseSpan]
+    simpa [x] using
+      (dense_iff_closure_eq.mp (fullHaarFamilyComplex_dense G F p hfin hmem))
+  have h_sign : HasFiniteSignBound (𝕜 := ℂ) x C := by
+    simpa [x, C] using
+      FullHaarSystem.hasFiniteSignBound_complex_abstractIndex_of_memLp G F p hp_one hfin hC0 hmem
+  rcases
+    (UnconditionalCriterion.exists_unconditionalSchauderBasisAbstractIndex_of_finiteSignBound
+      x hx_dense hx_ne C hC h_sign) with ⟨b, hb⟩
   exact ⟨b, by simpa [x, hmem] using hb⟩
 
 /--
@@ -969,7 +1253,7 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_of_Burkhol
     4. Use density of the Haar span.
     5. Apply the generic criterion above.
 -/
-theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_Real
+theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_Real
   {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
@@ -1018,7 +1302,7 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_
       G F p e x hx_dense hx_ne (Burkholder.pStar p.toReal - 1) hC h_sign) with ⟨b, hb⟩
   exact ⟨e, b, hb⟩
 
-theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_Complex
+theorem exists_fullHaarSystem_unconditionalSchauderBasis_Complex
   {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G))
@@ -1048,29 +1332,16 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_
   have hC : 0 ≤ C := by
     dsimp [C]
     nlinarith
-  let x : ℕ → FullHaarLpSpaceComplex G p :=
-    fun n => ((hmem (e n)).ofReal (K := ℂ)).toLp
-      (fun y => (F.function G (e n) y : ℂ))
-  have hx_ne : ∀ n, x n ≠ 0 := by
-    intro n
-    simpa [x] using FullHaarSystem.toLp_function_complex_ne_zero G F p hmem (e n)
-  have hrange : Set.range x = Set.range (fullHaarLpFamilyComplex G F p hmem) := by
-    ext y
-    constructor
-    · rintro ⟨n, rfl⟩
-      exact ⟨e n, rfl⟩
-    · rintro ⟨i, rfl⟩
-      exact ⟨e.symm i, by simp [x, fullHaarLpFamilyComplex]⟩
-  have hx_dense : HasDenseSpan (𝕜 := ℂ) x := by
-    rw [HasDenseSpan]
-    simpa [x, hrange] using
-      (dense_iff_closure_eq.mp (fullHaarFamilyComplex_dense G F p hfin hmem))
-  have h_sign : HasFiniteSignBound (𝕜 := ℂ) x C := by
-    simpa [x, C] using
+  have h_sign : HasFiniteSignBound (𝕜 := ℂ)
+      (fun n =>
+        ((FullHaarSystem.memLp_function G F p (e n)).ofReal (K := ℂ)).toLp
+          (fun y => (F.function G (e n) y : ℂ)))
+      C := by
+    simpa [C] using
       FullHaarSystem.hasFiniteSignBound_complex_of_memLp G F p hp_one hfin hC0 e hmem
   rcases
     (exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Complex
-      G F p e x hx_dense hx_ne C hC h_sign) with ⟨b, hb⟩
+      G F p hfin e C hC h_sign) with ⟨b, hb⟩
   exact ⟨e, b, hb⟩
 
 end UnbalancedHaarWavelet
