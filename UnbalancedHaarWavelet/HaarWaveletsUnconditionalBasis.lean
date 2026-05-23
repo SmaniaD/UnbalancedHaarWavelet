@@ -15,12 +15,43 @@ import UnbalancedHaarWavelet.HaarWaveletsDenseSpan
 import UnconditionalSchauderBasis
 
 /-!
-This file proves the unconditional-basis result for the full Haar family in
-`Lp`, in the range `1 < p < ∞`, over a finite-measure grid setting.
+This file proves the unconditional-basis result for the full Haar family in `L^p`,
+in the range `1 < p < ∞`, over a finite-measure grid setting.
 
-Big picture: first we get a finite-sign estimate from Burkholder-type bounds,
-then we combine that with density of the Haar span to build an unconditional
-Schauder basis.
+The main mathematical statement is the following.
+
+Let `G` be a finite-measure grid and let `F : FullHaarSystem (G := G)` be the
+full Haar system, i.e. the constant normalized `alpha` function together with
+all Haar wavelets coming from the binary refinements of the grid cells.  Then,
+for every `1 < p < ∞`, the full Haar family is an unconditional Schauder basis
+of `L^p(G.μ)`.
+
+There are two versions of the final statement.
+
+* `...AbstractIndex...` is indexed by the natural type `F.Index`.  This is the
+  robust statement: it works whether the Haar family is finite or infinite.
+* the `ℕ`-indexed statements require `[Countable F.Index] [Infinite F.Index]`,
+  because an equivalence `ℕ ≃ F.Index` exists only for countably infinite
+  index types.
+
+The proof has four conceptual stages.
+
+1. **Finite Burkholder estimate.**  We prove finite-sign estimates for finite
+   sums of full Haar functions.  The wavelet-only part is supplied by the
+   martingale-transform file; this file splits off the `alpha` term and then
+   applies Burkholder.
+2. **Pass to `Lp`.**  The finite function estimate is transported to finite
+   sums of `Lp` vectors using the `toLp_finsetSum_const_smul` lemmas from the
+   dense-span file.
+3. **Complexification.**  The complex-valued estimate is obtained by splitting
+   complex coefficients into real and imaginary parts.  The projections
+   `f ↦ f.re` and `f ↦ f.im` are contractive on `Lp`, so the complex constant is
+   `2 * (Burkholder.pStar p.toReal - 1)`.
+4. **Abstract unconditional-basis criterion.**  The external
+   `UnconditionalSchauderBasis` package says that dense span, nonzero basis
+   vectors, and a finite-sign bound imply an unconditional Schauder basis.  The
+   Haar-specific density and nonzero facts are proved in
+   `HaarWaveletsDenseSpan` and in this file.
 -/
 set_option linter.style.header false
 
@@ -28,7 +59,16 @@ namespace UnbalancedHaarWavelet
 
 open UnconditionalCriterion
 
-/-- Coercing a real-valued `Lp` function to `ℂ` preserves its `Lp` norm. -/
+/-! ## Elementary complex `Lp` estimates -/
+
+/--
+Coercing a real-valued `Lp` function to a complex-valued `Lp` function preserves
+its norm.
+
+Pointwise, `‖(f x : ℂ)‖ = ‖f x‖`, so the `eLpNorm` is unchanged.  The lemma is
+used in the complex finite-sign estimate after decomposing a complex-valued
+finite sum into its real and imaginary parts.
+-/
 lemma norm_toLp_ofReal_complex_eq
     {α : Type*} [MeasurableSpace α] {μ : MeasureTheory.Measure α}
     {p : ENNReal} [Fact (1 ≤ p)]
@@ -39,7 +79,12 @@ lemma norm_toLp_ofReal_complex_eq
   exact MeasureTheory.eLpNorm_congr_norm_ae <| Filter.Eventually.of_forall fun x => by
     simp
 
-/-- The real part projection is contractive on `Lp ℂ`. -/
+/--
+The real-part projection is contractive on complex `Lp`.
+
+The pointwise estimate is `|(z.re)| ≤ ‖z‖`; applying monotonicity of the
+`eLpNorm` and then passing to `toReal` gives the norm inequality in `Lp`.
+-/
 lemma norm_toLp_re_le_complex
     {α : Type*} [MeasurableSpace α] {μ : MeasureTheory.Measure α}
     {p : ENNReal} [Fact (1 ≤ p)]
@@ -50,7 +95,12 @@ lemma norm_toLp_re_le_complex
     (MeasureTheory.eLpNorm_mono fun x => by
       simpa [Complex.normSq_eq_norm_sq] using Complex.abs_re_le_norm (f x))
 
-/-- The imaginary part projection is contractive on `Lp ℂ`. -/
+/--
+The imaginary-part projection is contractive on complex `Lp`.
+
+This is the imaginary analogue of `norm_toLp_re_le_complex`, using
+`Complex.abs_im_le_norm`.
+-/
 lemma norm_toLp_im_le_complex
     {α : Type*} [MeasurableSpace α] {μ : MeasureTheory.Measure α}
     {p : ENNReal} [Fact (1 ≤ p)]
@@ -61,11 +111,31 @@ lemma norm_toLp_im_le_complex
     (MeasureTheory.eLpNorm_mono fun x => by
       simpa [Complex.normSq_eq_norm_sq] using Complex.abs_im_le_norm (f x))
 
-/--
-Core finite-sum estimate for the full Haar family.
+/-! ## Finite Burkholder estimates for full Haar sums -/
 
-Idea: split off the `alpha` term, rewrite the rest as a wavelet-only sum, then
-apply the known Burkholder estimate for finite wavelet combinations.
+/--
+Core finite-sum Burkholder estimate for the full Haar family.
+
+The theorem is purely a statement about concrete functions:
+
+```text
+‖ ∑ i∈t c_i a_i F_i ‖_p
+  ≤ (p* - 1) ‖ ∑ i∈t a_i F_i ‖_p,
+```
+
+provided `|c_i| ≤ 1` for all indices in the finite set `t`.
+
+The proof separates the special full-Haar index `.alpha` from the wavelet
+indices:
+
+* the `.alpha` term is a normalized constant, so it becomes the scalar `a0`;
+* the wavelet indices are transported to a finite set `sw : Finset H.Index`;
+* the resulting expression is exactly the affine wavelet estimate
+  `HaarSystem.eLpNorm_finite_wavelet_sum_le_Burkholder_2`.
+
+This is the first bridge from the martingale-transform file to the full Haar
+system, because the martingale theorem is formulated for Haar wavelets while the
+unconditional basis theorem uses the full system including the constant.
 -/
 theorem FullHaarSystem.eLpNorm_finite_sum_le_Burkholder
     {α : Type*} [MeasurableSpace α]
@@ -242,12 +312,29 @@ theorem FullHaarSystem.eLpNorm_finite_sum_le_Burkholder
           MeasureTheory.eLpNorm (fun x => ∑ i ∈ t, a i * F.function G i x) p G.μ := by
           rw [hplain]
 
+/-! ## Finite-sign bounds in `Lp` -/
+
 /--
 Moves the finite Burkholder estimate to an arbitrary enumeration of the full
-Haar family in `Lp`.
+Haar family in real `Lp`.
 
-In plain terms: if each coefficient `ε n` is in `{-1, 1}`, then the signed
-finite sum is controlled by the same constant times the unsigned one.
+Here `e : ℕ ≃ F.Index` is an enumeration of the full Haar indices.  The external
+unconditional-basis criterion is phrased in terms of finite-sign bounds for
+families of Banach-space vectors, so we turn the concrete function estimate
+above into the vector inequality
+
+```text
+‖ ∑ n∈s (ε_n a_n) • x_n ‖
+  ≤ (p* - 1) ‖ ∑ n∈s a_n • x_n ‖,
+```
+
+where `x_n` is the `Lp` class of `F.function G (e n)`.
+
+The proof does two bookkeeping jobs:
+
+* transport the finite set `s : Finset ℕ` to `t : Finset F.Index` using `e`;
+* rewrite both finite sums as `toLp` of concrete finite sums of functions, so
+  the `eLpNorm` estimate can be converted into an `Lp` norm estimate.
 -/
 theorem FullHaarSystem.hasFiniteSignBound_of_memLp
     {α : Type*} [MeasurableSpace α]
@@ -347,6 +434,12 @@ theorem FullHaarSystem.hasFiniteSignBound_of_memLp
 /--
 Finite-sign control for the full Haar family with its natural abstract index
 `F.Index`.
+
+This is the preferred real finite-sign theorem when the family may be finite.
+It avoids choosing an enumeration and works directly with finite subsets
+`s : Finset F.Index`.  Mathematically, it is the same inequality as
+`FullHaarSystem.hasFiniteSignBound_of_memLp`, but stated for the family
+`fullHaarLpFamily G F p hmem : F.Index → Lp`.
 -/
 theorem FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp
     {α : Type*} [MeasurableSpace α]
@@ -413,12 +506,21 @@ theorem FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp
           ‖∑ i ∈ s, a i • fullHaarLpFamily G F p hmem i‖ := by rfl
 
 /--
-Complex finite-sign control for the complexified full Haar family.
+Complex finite-sign control for an enumerated complexified full Haar family.
 
-The intended proof splits complex coefficients into real and imaginary parts,
-applies `FullHaarSystem.hasFiniteSignBound_of_memLp` to both real families, and
-uses the contractive real/imaginary projections on `Lp ℂ`. This gives the
- value `2 * (Burkholder.pStar p.toReal - 1)`.
+The complex proof reduces to the real one.  If the sign coefficients
+`ε n : ℂ` satisfy `ε n = 1` or `ε n = -1`, then their imaginary parts vanish.
+Thus
+
+```text
+Re (ε_n a_n) = ε_n.re * Re(a_n),
+Im (ε_n a_n) = ε_n.re * Im(a_n).
+```
+
+We apply the real finite-sign estimate separately to the real and imaginary
+coefficient families.  The two contractive projections
+`Lp(ℂ) → Lp(ℝ)`, `f ↦ f.re` and `f ↦ f.im`, give the final bound with constant
+`2 * (p* - 1)`.
 -/
 theorem FullHaarSystem.hasFiniteSignBound_complex_of_memLp
     {α : Type*} [MeasurableSpace α]
@@ -649,6 +751,11 @@ theorem FullHaarSystem.hasFiniteSignBound_complex_of_memLp
 /--
 Complex finite-sign control for the complexified full Haar family with its
 natural abstract index `F.Index`.
+
+This is the complex analogue of
+`FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp`.  It is the version
+used by the abstract-index complex basis theorem, hence it does not assume that
+the Haar index type is countably infinite.
 -/
 theorem FullHaarSystem.hasFiniteSignBound_complex_abstractIndex_of_memLp
     {α : Type*} [MeasurableSpace α]
@@ -876,11 +983,28 @@ theorem FullHaarSystem.hasFiniteSignBound_complex_abstractIndex_of_memLp
       simp [xC]
       ring
 
-/--
-Shows each full Haar function is in `Lp`.
+/-! ## `Lp` membership and nontriviality of Haar vectors -/
 
-`alpha` is a normalized constant function, and a wavelet is a difference of two
-indicator pieces, so both cases are handled directly.
+/--
+Every full Haar function belongs to `L^p`.
+
+There are two cases.
+
+* For `.alpha`, `F.function G .alpha` is the normalized constant function on
+  `Set.univ`.  Since `G.μ` is finite, any constant function belongs to `L^p`.
+* For `.wavelet j`, the wavelet is a finite linear combination of two indicator
+  functions:
+
+  ```text
+  1 / μ(A) * 1_A - 1 / μ(B) * 1_B,
+  ```
+
+  where `A` and `B` are branch supports.  The branch supports are measurable
+  finite-measure sets, so both indicator pieces are in `L^p`, and the
+  difference is again in `L^p`.
+
+This lemma supplies the canonical `hmem` argument used throughout the file to
+view Haar functions as vectors in `MeasureTheory.Lp`.
 -/
 theorem FullHaarSystem.memLp_function
     {α : Type*} [MeasurableSpace α]
@@ -939,9 +1063,20 @@ theorem FullHaarSystem.memLp_function
 /--
 The `Lp` class of a full Haar function is never zero.
 
-Proof sketch: if the class were zero, the function would be almost everywhere
-zero, so its self-product integral would vanish; that contradicts known
-non-vanishing of the corresponding Haar energy.
+If the `Lp` class were zero, then the representative would be zero almost
+everywhere.  Multiplying by itself would give
+
+```text
+∫ F_i * F_i dμ = 0.
+```
+
+For the `.alpha` vector this contradicts positivity of `μ univ` and the
+normalization constant.  For a wavelet, it contradicts
+`HaarSystem.integral_wavelet_mul_self_ne_zero`, the already-proved positive
+energy of Haar wavelets.
+
+This is one of the two structural hypotheses needed by the abstract
+unconditional-basis criterion.
 -/
 theorem FullHaarSystem.toLp_function_ne_zero
     {α : Type*} [MeasurableSpace α]
@@ -997,6 +1132,11 @@ theorem FullHaarSystem.toLp_function_ne_zero
 /--
 The complex `Lp` class of a full Haar function, obtained by coercing the
 real-valued function to `ℂ`, is never zero.
+
+The proof reduces the complex statement to the real one: if the complex-valued
+class is zero, then the complex representative is zero almost everywhere, hence
+its real part, the original real-valued Haar function, is also zero almost
+everywhere.  That contradicts `FullHaarSystem.toLp_function_ne_zero`.
 -/
 theorem FullHaarSystem.toLp_function_complex_ne_zero
     {α : Type*} [MeasurableSpace α]
@@ -1021,9 +1161,22 @@ theorem FullHaarSystem.toLp_function_complex_ne_zero
     simpa using htoLp_eq
   exact FullHaarSystem.toLp_function_ne_zero G F p hmem i hzero_real
 
+/-! ## Index bookkeeping and optional enumeration -/
+
 /--
 Splits full Haar indices into either the special `alpha` index or a wavelet
 index.
+
+This equivalence is purely structural:
+
+```text
+F.Index ≃ Option F.toHaarSystem.Index
+```
+
+The value `none` represents the constant `alpha` function, while `some j`
+represents the Haar wavelet indexed by `j`.  It is useful when reasoning about
+the size of the full index type: the full family is finite/countable/infinite
+exactly as dictated by the wavelet index type, with one extra point.
 -/
 noncomputable def FullHaarSystem.Index.equivOption
     {α : Type*} [MeasurableSpace α]
@@ -1050,6 +1203,10 @@ infinitude assumptions.
 This is deliberately conditional: for grids with only finitely many nontrivial
 Haar wavelets, the abstract-index basis theorem below is the right final
 statement, and no equivalence `ℕ ≃ F.Index` should be asserted.
+
+Thus this theorem is not a theorem that the Haar family is always infinite.  It
+only packages the standard type-theoretic fact that a countably infinite type is
+equivalent to `ℕ`.
 -/
 theorem FullHaarSystem.index_nonempty_equiv_nat_of_countable_infinite
     {α : Type*} [MeasurableSpace α]
@@ -1063,6 +1220,10 @@ theorem FullHaarSystem.index_nonempty_equiv_nat_of_countable_infinite
 /--
 Concrete chosen enumeration of full Haar indices, available only when the full
 index type is countably infinite.
+
+The choice is intentionally noncanonical.  All final `ℕ`-indexed statements are
+therefore formulated existentially in terms of an enumeration `e : ℕ ≃ F.Index`.
+The abstract-index theorems avoid this choice entirely.
 -/
 noncomputable def FullHaarSystem.indexEquivNat_of_countable_infinite
     {α : Type*} [MeasurableSpace α]
@@ -1072,12 +1233,22 @@ noncomputable def FullHaarSystem.indexEquivNat_of_countable_infinite
     ℕ ≃ F.Index :=
   Classical.choice (FullHaarSystem.index_nonempty_equiv_nat_of_countable_infinite G F)
 
-/--
-This is the generic final step.
+/-! ## Applying the unconditional Schauder basis criterion -/
 
-If you already have an enumerated family in `Lp` with dense span, no zero
-vectors, and a finite-sign bound, this theorem gives an unconditional Schauder
-basis whose basis vectors are exactly that family.
+/--
+Generic real final step for an enumerated family of `Lp` vectors.
+
+This theorem does not use any special property of Haar functions except for the
+ambient types in its statement.  It is a local wrapper around
+`UnconditionalCriterion.exists_unconditionalSchauderBasis_of_finiteSignBound`.
+Given:
+
+* dense closed span of the family `x`,
+* nonzero vectors `x n`,
+* and a finite-sign bound,
+
+the external criterion constructs an unconditional Schauder basis whose basis
+sequence is exactly `x`.
 
 The parameter `e` is kept here so this statement matches the later Haar setup.
 -/
@@ -1105,6 +1276,15 @@ Complex-valued finite-sign final step for the enumerated full Haar family.
 
 The density and nonzero-vector hypotheses are derived from the Haar theory
 itself; the remaining analytic input is the finite-sign bound.
+
+This is more Haar-specific than the real wrapper above.  The theorem receives an
+enumeration `e : ℕ ≃ F.Index` and a finite-sign bound for the complexified Haar
+family, then proves the other hypotheses internally:
+
+* nonzero vectors from `FullHaarSystem.toLp_function_complex_ne_zero`;
+* dense span from `fullHaarFamilyComplex_dense`, transported along `e`.
+
+It then applies the same abstract criterion for `ℂ`.
 -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Complex
   {α : Type*} [MeasurableSpace α]
@@ -1155,6 +1335,17 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_finiteSignBound_Comp
 /--
 The full real Haar family, with its natural abstract index `F.Index`, is an
 unconditional Schauder basis of `L^p`, for `1 < p < ∞`.
+
+This is the preferred real-valued final theorem.  It does not require an
+enumeration of the Haar family and therefore applies equally well when the grid
+produces finitely many Haar wavelets.
+
+The proof checks the three hypotheses of the abstract criterion:
+
+1. `fullHaarFamily_dense` gives dense span in real `L^p`;
+2. `FullHaarSystem.toLp_function_ne_zero` gives nonzero basis vectors;
+3. `FullHaarSystem.hasFiniteSignBound_abstractIndex_of_memLp` gives the
+   Burkholder finite-sign estimate with constant `p* - 1`.
 -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Real
   {α : Type*} [MeasurableSpace α]
@@ -1198,6 +1389,20 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Real
 /--
 The full complexified Haar family, with its natural abstract index `F.Index`,
 is an unconditional Schauder basis of complex-valued `L^p`, for `1 < p < ∞`.
+
+This is the complex analogue of
+`exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Real`.  Again it
+uses the natural index type `F.Index`, so no infinitude assumption is needed.
+
+The finite-sign constant is twice the real one:
+
+```text
+2 * (Burkholder.pStar p.toReal - 1).
+```
+
+This factor comes from decomposing complex coefficients into real and imaginary
+parts and using the triangle inequality after the contractive real/imaginary
+projections.
 -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Complex
   {α : Type*} [MeasurableSpace α]
@@ -1243,15 +1448,15 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasisAbstractIndex_Complex
   exact ⟨b, by simpa [x, hmem] using hb⟩
 
 /--
-    Final result proving that the full Haar system can be rearranged into an unconditional Schauder basis
-    for `Lp` when `1 < p < ∞`.
+Final real `ℕ`-indexed result.
 
-    What this theorem does:
-    1. Choose an enumeration of the full Haar indices.
-    2. Turn Haar functions into vectors in `Lp`.
-    3. Get the finite-sign bound from the Burkholder estimate.
-    4. Use density of the Haar span.
-    5. Apply the generic criterion above.
+Assuming the full Haar index type is countably infinite, we choose an
+enumeration `e : ℕ ≃ F.Index` and obtain an unconditional Schauder basis whose
+`n`th vector is the `Lp` class of `F.function G (e n)`.
+
+This theorem is convenient for APIs that expect a sequence.  The mathematical
+content is the same as the abstract-index real theorem above, plus the extra
+choice of an enumeration.
 -/
 theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_Real
   {α : Type*} [MeasurableSpace α]
@@ -1302,6 +1507,14 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_Real
       G F p e x hx_dense hx_ne (Burkholder.pStar p.toReal - 1) hC h_sign) with ⟨b, hb⟩
   exact ⟨e, b, hb⟩
 
+/--
+Final complex `ℕ`-indexed result.
+
+As in the real sequence version, this theorem requires
+`[Countable F.Index] [Infinite F.Index]` so that the full Haar family can be
+enumerated by natural numbers.  The basis vectors are the complexified `Lp`
+classes of the full Haar functions.
+-/
 theorem exists_fullHaarSystem_unconditionalSchauderBasis_Complex
   {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
