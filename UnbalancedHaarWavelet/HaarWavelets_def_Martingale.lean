@@ -1455,6 +1455,117 @@ theorem HaarSystem.martingaleTransform_term_identity_of_diff_by_level
       H.wavelet_eq_zero_of_not_mem_branchSupport G i hx
     rw [hwx]
     ring
+
+/-- Summing a finite family by its deepness level and then summing over levels recovers the
+original finite sum. -/
+lemma HaarSystem.sum_by_deepness_filter
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (F : H.Index → ℝ) (N : ℕ)
+    (hN : ∀ i, i ∈ s → i.deepness G H + 1 ≤ N) :
+    (∑ k ∈ Finset.range (N + 1),
+        ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k), F i) =
+      ∑ i ∈ s, F i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      simp
+  | insert a s ha ih =>
+      have hNs : ∀ i, i ∈ s → i.deepness G H + 1 ≤ N := by
+        intro i hi
+        exact hN i (by simp [hi])
+      have haN : a.deepness G H + 1 ∈ Finset.range (N + 1) := by
+        rw [Finset.mem_range]
+        exact Nat.lt_succ_of_le (hN a (by simp [ha]))
+      calc
+        (∑ k ∈ Finset.range (N + 1),
+            ∑ i ∈ (insert a s).filter (fun i => i.deepness G H + 1 = k), F i)
+            =
+            (∑ k ∈ Finset.range (N + 1),
+              ((if a.deepness G H + 1 = k then F a else 0) +
+                ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k), F i)) := by
+              refine Finset.sum_congr rfl ?_
+              intro k hk
+              by_cases hak : a.deepness G H + 1 = k
+              · simp [Finset.filter_insert, ha, hak]
+              · simp [Finset.filter_insert, ha, hak]
+        _ =
+            (∑ k ∈ Finset.range (N + 1),
+              if a.deepness G H + 1 = k then F a else 0) +
+            (∑ k ∈ Finset.range (N + 1),
+              ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k), F i) := by
+              rw [Finset.sum_add_distrib]
+        _ = F a + ∑ i ∈ s, F i := by
+              have hsingle :
+                  (∑ k ∈ Finset.range (N + 1),
+                    if a.deepness G H + 1 = k then F a else 0) = F a := by
+                rw [Finset.sum_eq_single (a.deepness G H + 1)]
+                · simp
+                · intro k hk hkne
+                  have hne : ¬a.deepness G H + 1 = k := by
+                    intro h
+                    exact hkne h.symm
+                  simp [hne]
+                · intro hnot
+                  exact (hnot haN).elim
+              rw [hsingle, ih hNs]
+        _ = ∑ i ∈ insert a s, F i := by
+              simp [ha]
+
+/-- If the transformed martingale differences are the coefficient-weighted Haar blocks at
+each level, then the terminal martingale transform is the finite Haar sum. -/
+theorem HaarSystem.finite_wavelet_sum_eq_martingaleTransform_of_term_identity
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a c : H.Index → ℝ)
+    (v M : ℕ → α → ℝ) (N : ℕ)
+    (hN : ∀ i, i ∈ s → i.deepness G H + 1 ≤ N)
+    (hterm : ∀ k, k ∈ Finset.range (N + 1) →
+      v k * MeasureTheory.martingaleDiff M k =
+        fun x => ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k),
+          a i * c i * H.wavelet G i x) :
+    MeasureTheory.martingaleTransform v M N =
+      fun x => ∑ i ∈ s, a i * c i * H.wavelet G i x := by
+  classical
+  funext x
+  rw [MeasureTheory.martingaleTransform]
+  calc
+    (∑ k ∈ Finset.range (N + 1), v k * MeasureTheory.martingaleDiff M k) x
+        =
+        ∑ k ∈ Finset.range (N + 1), (v k * MeasureTheory.martingaleDiff M k) x := by
+          simp
+    _   =
+        ∑ k ∈ Finset.range (N + 1),
+          ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k),
+            a i * c i * H.wavelet G i x := by
+          refine Finset.sum_congr rfl ?_
+          intro k hk
+          exact congrFun (hterm k hk) x
+    _ = ∑ i ∈ s, a i * c i * H.wavelet G i x := by
+          exact H.sum_by_deepness_filter G s
+            (fun i => a i * c i * H.wavelet G i x) N hN
+
+/-- Version of the finite martingale-transform identity where the input is the unweighted
+martingale difference by level and the predictable process supplies the signs/coefficients on
+each Haar support. -/
+theorem HaarSystem.finite_wavelet_sum_eq_martingaleTransform_of_diff_by_level
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a c : H.Index → ℝ)
+    (v M : ℕ → α → ℝ) (N : ℕ)
+    (hN : ∀ i, i ∈ s → i.deepness G H + 1 ≤ N)
+    (hdiff : ∀ k, k ∈ Finset.range (N + 1) →
+      MeasureTheory.martingaleDiff M k =
+        fun x => ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k),
+          a i * H.wavelet G i x)
+    (hv : ∀ i, i ∈ s → ∀ x, x ∈ i.branchSupport G H →
+      v (i.deepness G H + 1) x = c i) :
+    MeasureTheory.martingaleTransform v M N =
+      fun x => ∑ i ∈ s, a i * c i * H.wavelet G i x := by
+  classical
+  exact H.finite_wavelet_sum_eq_martingaleTransform_of_term_identity
+    G s a c v M N hN
+    (H.martingaleTransform_term_identity_of_diff_by_level G s a c v M N hdiff hv)
 /-- The filtration  generated by the induced unary-binary grid, together with the local
 one-step formula for the partition martingale.  A node with one child contributes zero
 increment; a genuine binary node contributes the Haar projection onto its branch. -/
