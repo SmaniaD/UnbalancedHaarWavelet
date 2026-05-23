@@ -1641,9 +1641,536 @@ theorem HaarSystem.martingaleDiff_martingaleFromPartition_succ_eq_zero_or_projec
     rcases hdeg with ⟨hP_succ, hzero⟩
     refine ⟨hP_succ, ?_⟩
     simpa [MeasureTheory.martingaleDiff, hzero]
-  · right
-    rcases hbin with ⟨i, hiDeep, hiP, hproj⟩
-    refine ⟨i, hiDeep, hiP, ?_⟩
-    simpa [MeasureTheory.martingaleDiff, hproj]
+	  · right
+	    rcases hbin with ⟨i, hiDeep, hiP, hproj⟩
+	    refine ⟨i, hiDeep, hiP, ?_⟩
+	    simpa [MeasureTheory.martingaleDiff, hproj]
+
+/-- Orthogonal projection coefficient of a finite Haar-wavelet sum onto one of its terms. -/
+theorem HaarSystem.projectionCoeff_finite_wavelet_sum_eq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a : H.Index → ℝ) (j : H.Index)
+    (hj : j ∈ s) :
+    H.projectionCoeff G (fun x => ∑ i ∈ s, a i * H.wavelet G i x) j = a j := by
+  classical
+  let D : ℝ := ∫ x, H.wavelet G j x * H.wavelet G j x ∂G.μ
+  have hden_ne : D ≠ 0 := by
+    simpa [D] using HaarSystem.integral_wavelet_mul_self_ne_zero G H j
+  have hnum :
+      (∫ x, (∑ i ∈ s, a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ) =
+        a j * D := by
+    calc
+      (∫ x, (∑ i ∈ s, a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ)
+          =
+        ∫ x, ∑ i ∈ s, (a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ := by
+          congr
+          ext x
+          rw [Finset.sum_mul]
+      _ =
+        ∑ i ∈ s, ∫ x, (a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ := by
+          rw [MeasureTheory.integral_finsetSum]
+          intro i hi
+          simpa [mul_assoc] using
+            (HaarSystem.integrable_wavelet_mul_wavelet G H i j).const_mul (a i)
+      _ =
+        ∑ i ∈ s, a i * ∫ x, H.wavelet G i x * H.wavelet G j x ∂G.μ := by
+          refine Finset.sum_congr rfl ?_
+          intro i hi
+          have hfun :
+              (fun x => (a i * H.wavelet G i x) * H.wavelet G j x) =
+                fun x => a i * (H.wavelet G i x * H.wavelet G j x) := by
+            funext x
+            ring
+          rw [hfun, MeasureTheory.integral_const_mul]
+      _ = a j * D := by
+          refine Finset.sum_eq_single_of_mem j hj ?_
+          intro i hi hij
+          have horth :
+              ∫ x, H.wavelet G i x * H.wavelet G j x ∂G.μ = 0 :=
+            H.integral_mul_wavelet_eq_zero_of_ne G i j hij
+          rw [horth, mul_zero]
+  rw [HaarSystem.projectionCoeff, hnum]
+  exact div_eq_of_eq_mul hden_ne (by ring)
+
+/-- Orthogonal projection coefficient of a finite Haar-wavelet sum onto a wavelet that does not
+appear in the sum. -/
+theorem HaarSystem.projectionCoeff_finite_wavelet_sum_eq_zero_of_not_mem
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a : H.Index → ℝ) (j : H.Index)
+    (hj : j ∉ s) :
+    H.projectionCoeff G (fun x => ∑ i ∈ s, a i * H.wavelet G i x) j = 0 := by
+  classical
+  let D : ℝ := ∫ x, H.wavelet G j x * H.wavelet G j x ∂G.μ
+  have hden_ne : D ≠ 0 := by
+    simpa [D] using HaarSystem.integral_wavelet_mul_self_ne_zero G H j
+  have hnum :
+      (∫ x, (∑ i ∈ s, a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ) = 0 := by
+    calc
+      (∫ x, (∑ i ∈ s, a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ)
+          =
+        ∫ x, ∑ i ∈ s, (a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ := by
+          congr
+          ext x
+          rw [Finset.sum_mul]
+      _ =
+        ∑ i ∈ s, ∫ x, (a i * H.wavelet G i x) * H.wavelet G j x ∂G.μ := by
+          rw [MeasureTheory.integral_finsetSum]
+          intro i hi
+          simpa [mul_assoc] using
+            (HaarSystem.integrable_wavelet_mul_wavelet G H i j).const_mul (a i)
+      _ =
+        ∑ i ∈ s, a i * ∫ x, H.wavelet G i x * H.wavelet G j x ∂G.μ := by
+          refine Finset.sum_congr rfl ?_
+          intro i hi
+          have hfun :
+              (fun x => (a i * H.wavelet G i x) * H.wavelet G j x) =
+                fun x => a i * (H.wavelet G i x * H.wavelet G j x) := by
+            funext x
+            ring
+          rw [hfun, MeasureTheory.integral_const_mul]
+      _ = 0 := by
+          refine Finset.sum_eq_zero ?_
+          intro i hi
+          have horth :
+              ∫ x, H.wavelet G i x * H.wavelet G j x ∂G.μ = 0 :=
+            H.integral_mul_wavelet_eq_zero_of_ne G i j (by
+              intro hij
+              exact hj (hij ▸ hi))
+          rw [horth, mul_zero]
+  rw [HaarSystem.projectionCoeff, hnum]
+  simp
+
+/-- The finite sum of integrable Haar wavelets is integrable. -/
+lemma HaarSystem.integrable_finite_wavelet_sum
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a : H.Index → ℝ) :
+    MeasureTheory.Integrable (fun x => ∑ i ∈ s, a i * H.wavelet G i x) G.μ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+      simp
+  | insert i s hi ih =>
+      simpa [Finset.sum_insert, hi] using (H.integrable_wavelet G i).const_mul (a i) |>.add ih
+
+/-- Two indexed Haar wavelets with the same branch support are the same function. -/
+lemma HaarSystem.wavelet_eq_of_branchSupport_eq
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    {i j : H.Index}
+    (hsupp : i.branchSupport G H = j.branchSupport G H) :
+    H.wavelet G i = H.wavelet G j := by
+  classical
+  rcases i with ⟨ilevel, icell, ihcell, ihsplit, ibranch⟩
+  rcases j with ⟨jlevel, jcell, jhcell, jhsplit, jbranch⟩
+  dsimp [HaarSystem.Index.branchSupport] at hsupp
+  have hbranch_eq :
+      ibranch.1 = jbranch.1 :=
+    (H.haarBranchSupport_eq_iff_eq_global G
+      ilevel jlevel icell jcell ihcell jhcell ihsplit jhsplit ibranch jbranch).1 hsupp
+  funext x
+  rw [HaarSystem.wavelet, HaarSystem.wavelet, H.haarWavelets_def, H.haarWavelets_def]
+  simp [hbranch_eq]
+
+/-- Distinct indices cannot have the same branch support. -/
+lemma HaarSystem.ne_of_branchSupport_eq_false
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    {i j : H.Index}
+    (hij : i ≠ j)
+    (hsupp : i.branchSupport G H = j.branchSupport G H) : False := by
+  have horth : ∫ x, H.wavelet G i x * H.wavelet G j x ∂G.μ = 0 :=
+    H.integral_mul_wavelet_eq_zero_of_ne G i j hij
+  rw [H.wavelet_eq_of_branchSupport_eq G hsupp] at horth
+  exact (HaarSystem.integral_wavelet_mul_self_ne_zero G H j) horth
+
+/-- On a degenerate node at depth `n`, no depth-`n` Haar branch support can contain a point of
+that node.  Otherwise the same node would also split into two nonempty children at depth
+`n + 1`, contradicting that it survives unchanged as a single child. -/
+lemma HaarSystem.not_mem_branchSupport_of_degenerate_node
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    {n : ℕ} {P : Set α} (hP : P ∈ H.nodesAtDeepness G n)
+    (hP_succ : P ∈ H.nodesAtDeepness G (n + 1))
+    {i : H.Index} (hideep : i.deepness G H = n)
+    {x : α} (hxP : x ∈ P) :
+    x ∉ i.branchSupport G H := by
+  classical
+  intro hxi
+  have hiPmem : i.branchSupport G H ∈ H.nodesAtDeepness G n := by
+    simpa [hideep] using H.branchSupport_mem_nodesAtDeepness G i
+  have hsupport_eq : i.branchSupport G H = P := by
+    rcases H.nodesAtDeepness_eq_or_disjoint G n (i.branchSupport G H) P hiPmem hP with hEq | hDisj
+    · exact hEq
+    · exact (Set.disjoint_left.mp hDisj hxi hxP).elim
+  let A := UnbalancedHaarWavelet.branchSupport i.branch.1.1
+  let B := UnbalancedHaarWavelet.branchSupport i.branch.1.2
+  have hA_mem : A ∈ H.nodesAtDeepness G (n + 1) := by
+    simpa [A, hideep] using i.left_branchSupport_mem_nodesAtDeepness_succ G H
+  have hB_mem : B ∈ H.nodesAtDeepness G (n + 1) := by
+    simpa [B, hideep] using i.right_branchSupport_mem_nodesAtDeepness_succ G H
+  have hA_sub : A ⊆ P := by
+    intro y hy
+    rw [← hsupport_eq]
+    exact branchSupport_left_subset_haarBranchSupport i.branch.1 hy
+  have hB_sub : B ⊆ P := by
+    intro y hy
+    rw [← hsupport_eq]
+    exact branchSupport_right_subset_haarBranchSupport i.branch.1 hy
+  have hA_eq : A = P := by
+    rcases H.nodesAtDeepness_eq_or_disjoint G (n + 1) A P hA_mem hP_succ with hEq | hDisj
+    · exact hEq
+    · exfalso
+      have hA_nonempty : A.Nonempty := by
+        by_contra hempty
+        have hA_empty : A = ∅ := Set.not_nonempty_iff_eq_empty.mp hempty
+        have hμpos := H.measure_pos_of_mem_nodesAtDeepness G hA_mem
+        simp [hA_empty] at hμpos
+      rcases hA_nonempty with ⟨y, hyA⟩
+      exact (Set.disjoint_left.mp hDisj hyA (hA_sub hyA)).elim
+  have hB_eq : B = P := by
+    rcases H.nodesAtDeepness_eq_or_disjoint G (n + 1) B P hB_mem hP_succ with hEq | hDisj
+    · exact hEq
+    · exfalso
+      have hB_nonempty : B.Nonempty := by
+        by_contra hempty
+        have hB_empty : B = ∅ := Set.not_nonempty_iff_eq_empty.mp hempty
+        have hμpos := H.measure_pos_of_mem_nodesAtDeepness G hB_mem
+        simp [hB_empty] at hμpos
+      rcases hB_nonempty with ⟨y, hyB⟩
+      exact (Set.disjoint_left.mp hDisj hyB (hB_sub hyB)).elim
+  have hAB : Disjoint A B := by
+    simpa [A, B] using H.branchSupport_components_disjoint G i.branch
+  have hAA : Disjoint A A := by
+    simpa [hA_eq, hB_eq] using hAB
+  have hA_nonempty : A.Nonempty := by
+    by_contra hempty
+    have hA_empty : A = ∅ := Set.not_nonempty_iff_eq_empty.mp hempty
+    have hμpos := H.measure_pos_of_mem_nodesAtDeepness G hA_mem
+    simp [hA_empty] at hμpos
+  rcases hA_nonempty with ⟨y, hyA⟩
+  exact (Set.disjoint_left.mp hAA hyA hyA).elim
+
+/-- Level-wise Haar expansion of the martingale differences of the partition martingale of a
+finite Haar-wavelet sum, with degenerate nodes contributing zero. -/
+theorem HaarSystem.martingaleDiff_martingaleFromPartition_finite_wavelet_sum_eq_by_level
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a : H.Index → ℝ)
+    (N : ℕ) :
+    ∀ k, k ∈ Finset.range (N + 1) →
+      MeasureTheory.martingaleDiff
+          (H.martingaleFromPartition G
+            (fun x => ∑ i ∈ s, a i * H.wavelet G i x)) k =
+        fun x => ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = k),
+          a i * H.wavelet G i x := by
+  classical
+  intro k hk
+  rcases Nat.eq_zero_or_pos k with rfl | hkpos
+  · funext x
+    rw [H.martingaleDiff_martingaleFromPartition_zero]
+    have huniv : (Set.univ : Set α) ∈ H.nodesAtDeepness G 0 := by
+      simp [H.nodesAtDeepness_zero_eq_singleton G]
+    calc
+      H.martingaleFromPartition G (fun x => ∑ i ∈ s, a i * H.wavelet G i x) 0 x =
+          (∫ y in (Set.univ : Set α), ∑ i ∈ s, a i * H.wavelet G i y ∂G.μ) /
+            (G.μ Set.univ).toReal :=
+        H.martingaleFromPartition_eq_average_on_node G
+          (fun x => ∑ i ∈ s, a i * H.wavelet G i x) huniv (by simp)
+      _ = 0 := by
+        have hint :
+            ∫ y in (Set.univ : Set α), ∑ i ∈ s, a i * H.wavelet G i y ∂G.μ = 0 := by
+          simpa using
+            (calc
+              ∫ y, ∑ i ∈ s, a i * H.wavelet G i y ∂G.μ
+                  = ∑ i ∈ s, ∫ y, a i * H.wavelet G i y ∂G.μ := by
+                      rw [MeasureTheory.integral_finsetSum]
+                      intro i hi
+                      exact (H.integrable_wavelet G i).const_mul (a i)
+              _ = 0 := by
+                    refine Finset.sum_eq_zero ?_
+                    intro i hi
+                    rw [MeasureTheory.integral_const_mul, H.integral_wavelet_eq_zero G i, mul_zero])
+        rw [hint]
+        simp
+      _ = ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = 0), a i * H.wavelet G i x := by
+        simp
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hkpos.ne'
+    funext x
+    have hf_int : MeasureTheory.Integrable
+        (fun x => ∑ i ∈ s, a i * H.wavelet G i x) G.μ :=
+      H.integrable_finite_wavelet_sum G s a
+    have hex : ∃ P, P ∈ H.nodesAtDeepness G n ∧ x ∈ P := by
+      have hcover := (H.nodesAtDeepness_is_partition G n).1
+      have hx : x ∈ ⋃ P ∈ H.nodesAtDeepness G n, P := hcover ▸ Set.mem_univ x
+      simpa [Set.mem_iUnion, exists_prop] using hx
+    let P0 : Set α := Classical.choose hex
+    have hP0 : P0 ∈ H.nodesAtDeepness G n := (Classical.choose_spec hex).1
+    have hxP0 : x ∈ P0 := (Classical.choose_spec hex).2
+    rcases H.martingaleDiff_martingaleFromPartition_succ_eq_zero_or_projection
+        G (fun x => ∑ i ∈ s, a i * H.wavelet G i x) hf_int hP0 hxP0 with hdeg | hbin
+    · rcases hdeg with ⟨hP_succ, hzero⟩
+      have hsum_zero :
+          ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+            a i * H.wavelet G i x = 0 := by
+        refine Finset.sum_eq_zero ?_
+        intro i hi
+        have hideep : i.deepness G H = n := by
+          rw [Finset.mem_filter] at hi
+          omega
+        have hx_not : x ∉ i.branchSupport G H :=
+          H.not_mem_branchSupport_of_degenerate_node G hP0 hP_succ hideep hxP0
+        have hwave_zero : H.wavelet G i x = 0 :=
+          H.wavelet_eq_zero_of_not_mem_branchSupport G i hx_not
+        simp [hwave_zero]
+      calc
+        MeasureTheory.martingaleDiff
+            (H.martingaleFromPartition G
+              (fun x => ∑ i ∈ s, a i * H.wavelet G i x)) (n + 1) x
+            = 0 := hzero
+        _ = ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+              a i * H.wavelet G i x := by
+              symm
+              exact hsum_zero
+    · rcases hbin with ⟨j, hjdeep, hjbranch, hproj⟩
+      by_cases hj : j ∈ s
+      · have hsum_single :
+            ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+              a i * H.wavelet G i x = a j * H.wavelet G j x := by
+          exact (Finset.sum_eq_single_of_mem
+            (s := s.filter (fun i => i.deepness G H + 1 = n + 1))
+            (a := j)
+            (f := fun i => a i * H.wavelet G i x)
+            (by simp [hjdeep, hj])
+            (by
+              intro i hi hij
+              have hideep : i.deepness G H = n := by
+                rw [Finset.mem_filter] at hi
+                omega
+              have hibranch_mem : i.branchSupport G H ∈ H.nodesAtDeepness G n := by
+                simpa [hideep] using H.branchSupport_mem_nodesAtDeepness G i
+              have h_eq_or_disj :=
+                H.nodesAtDeepness_eq_or_disjoint G n (i.branchSupport G H) P0
+                  hibranch_mem hP0
+              have hx_not_mem : x ∉ i.branchSupport G H := by
+                rcases h_eq_or_disj with hEq | hDisj
+                · intro hxi
+                  exact (H.ne_of_branchSupport_eq_false G hij (hEq.trans hjbranch.symm)).elim
+                · intro hxi
+                  exact (Set.disjoint_left.mp hDisj hxi hxP0).elim
+              have hwave_zero : H.wavelet G i x = 0 :=
+                H.wavelet_eq_zero_of_not_mem_branchSupport G i hx_not_mem
+              simp [hwave_zero]))
+        calc
+          MeasureTheory.martingaleDiff
+              (H.martingaleFromPartition G
+                (fun x => ∑ i ∈ s, a i * H.wavelet G i x)) (n + 1) x
+              = H.projectionCoeff G
+                  (fun x => ∑ i ∈ s, a i * H.wavelet G i x) j * H.wavelet G j x := hproj
+          _ = a j * H.wavelet G j x := by
+                rw [H.projectionCoeff_finite_wavelet_sum_eq G s a j hj]
+          _ = ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+                a i * H.wavelet G i x := by
+                symm
+                exact hsum_single
+      · have hsum_zero :
+            ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+              a i * H.wavelet G i x = 0 := by
+          refine Finset.sum_eq_zero ?_
+          intro i hi
+          have his : i ∈ s := by
+            rw [Finset.mem_filter] at hi
+            exact hi.1
+          have hideep : i.deepness G H = n := by
+            rw [Finset.mem_filter] at hi
+            omega
+          have hibranch_mem : i.branchSupport G H ∈ H.nodesAtDeepness G n := by
+            simpa [hideep] using H.branchSupport_mem_nodesAtDeepness G i
+          have h_eq_or_disj :=
+            H.nodesAtDeepness_eq_or_disjoint G n (i.branchSupport G H) P0
+              hibranch_mem hP0
+          have hx_not_mem : x ∉ i.branchSupport G H := by
+            rcases h_eq_or_disj with hEq | hDisj
+            · intro hxi
+              by_cases hij : i = j
+              · exact hj (hij ▸ his)
+              · exact (H.ne_of_branchSupport_eq_false G hij (hEq.trans hjbranch.symm)).elim
+            · intro hxi
+              exact (Set.disjoint_left.mp hDisj hxi hxP0).elim
+          have hwave_zero : H.wavelet G i x = 0 :=
+            H.wavelet_eq_zero_of_not_mem_branchSupport G i hx_not_mem
+          simp [hwave_zero]
+        calc
+          MeasureTheory.martingaleDiff
+              (H.martingaleFromPartition G
+                (fun x => ∑ i ∈ s, a i * H.wavelet G i x)) (n + 1) x
+              = H.projectionCoeff G
+                  (fun x => ∑ i ∈ s, a i * H.wavelet G i x) j * H.wavelet G j x := hproj
+          _ = 0 := by
+                rw [H.projectionCoeff_finite_wavelet_sum_eq_zero_of_not_mem G s a j hj]
+                simp
+          _ = ∑ i ∈ s.filter (fun i => i.deepness G H + 1 = n + 1),
+                a i * H.wavelet G i x := by
+                symm
+                exact hsum_zero
+
+/-- If `f` is a finite linear combination of Haar wavelets of deepness at most `N`, and `v`
+has the prescribed predictable values on the branch supports of those wavelets, then the
+terminal martingale transform of the partition martingale of `f` is exactly the weighted Haar
+sum. -/
+theorem HaarSystem.finite_wavelet_sum_eq_martingaleTransform
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (s : Finset H.Index) (a c : H.Index → ℝ)
+    (f : α → ℝ)
+    (hf : f = fun x => ∑ i ∈ s, a i * H.wavelet G i x)
+    (v : ℕ → α → ℝ) (N : ℕ)
+    (hN : ∀ i, i ∈ s → i.deepness G H ≤ N)
+    (hv : ∀ i, i ∈ s → ∀ x, x ∈ i.branchSupport G H →
+      v (i.deepness G H + 1) x = c i) :
+    MeasureTheory.martingaleTransform v (H.martingaleFromPartition G f) (N + 1) =
+      fun x => ∑ i ∈ s, c i * a i * H.wavelet G i x := by
+  subst hf
+  simpa [mul_assoc, mul_left_comm, mul_comm] using
+    H.finite_wavelet_sum_eq_martingaleTransform_of_diff_by_level
+      G s a c v
+      (H.martingaleFromPartition G (fun x => ∑ i ∈ s, a i * H.wavelet G i x))
+      (N + 1)
+      (by
+        intro i hi
+        exact Nat.succ_le_succ (hN i hi))
+      (H.martingaleDiff_martingaleFromPartition_finite_wavelet_sum_eq_by_level G s a (N + 1))
+      hv
+
+/-- `L^p` Burkholder inequality for a finite Haar-wavelet sum written as a martingale transform
+of the partition martingale. -/
+theorem HaarSystem.eLpNorm_finite_wavelet_sum_le_Burkholder
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (p : ENNReal) (hp_one : 1 < p) (hfin : p ≠ ⊤)
+    (s : Finset H.Index) (a c : H.Index → ℝ)
+    (hc : ∀ i, i ∈ s → |c i| ≤ 1) :
+    MeasureTheory.eLpNorm (fun x => ∑ i ∈ s, c i * a i * H.wavelet G i x) p G.μ ≤
+      ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+        MeasureTheory.eLpNorm (fun x => ∑ i ∈ s, a i * H.wavelet G i x) p G.μ := by
+  letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
+  classical
+  let N := s.sup (fun i => i.deepness G H)
+  let f : α → ℝ := fun x => ∑ i ∈ s, a i * H.wavelet G i x
+  have hN : ∀ i, i ∈ s → i.deepness G H ≤ N := by
+    intro i hi
+    exact Finset.le_sup (s := s) (f := fun j : H.Index => j.deepness G H) hi
+  let containingNode (n : ℕ) (x : α) : {S : Set α // S ∈ H.nodesAtDeepness G n} := by
+    let hex : ∃ S, S ∈ H.nodesAtDeepness G n ∧ x ∈ S := by
+      have hcover := (H.nodesAtDeepness_is_partition G n).1
+      have hx : x ∈ ⋃ S ∈ H.nodesAtDeepness G n, S := hcover ▸ Set.mem_univ x
+      simpa [Set.mem_iUnion, exists_prop] using hx
+    exact ⟨Classical.choose hex, (Classical.choose_spec hex).1⟩
+  have hcontaining_mem : ∀ n x, x ∈ (containingNode n x).1 := by
+    intro n x
+    dsimp [containingNode]
+    exact (Classical.choose_spec
+      (show ∃ S, S ∈ H.nodesAtDeepness G n ∧ x ∈ S by
+        have hcover := (H.nodesAtDeepness_is_partition G n).1
+        have hx : x ∈ ⋃ S ∈ H.nodesAtDeepness G n, S := hcover ▸ Set.mem_univ x
+        simpa [Set.mem_iUnion, exists_prop] using hx)).2
+  have hcontaining_eq_of_mem :
+      ∀ n {x : α} (S : {S : Set α // S ∈ H.nodesAtDeepness G n}),
+        x ∈ S.1 → containingNode n x = S := by
+    intro n x S hxS
+    have hxT : x ∈ (containingNode n x).1 := hcontaining_mem n x
+    rcases H.nodesAtDeepness_eq_or_disjoint G n (containingNode n x).1 S.1
+        (containingNode n x).2 S.2 with hEq | hDisj
+    · exact Subtype.ext hEq
+    · exact (Set.disjoint_left.mp hDisj hxT hxS).elim
+  let w : ℕ → α → ℝ
+    | 0, _ => 0
+    | n + 1, x =>
+        let P := containingNode n x
+        if hbin : ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = P.1 then
+          let j := H.indexOfBinaryNode G hbin
+          if hj : j ∈ s then c j else 0
+        else 0
+  have hwv : ∀ i, i ∈ s → ∀ x, x ∈ i.branchSupport G H →
+      w (i.deepness G H + 1) x = c i := by
+    intro i hi x hx
+    have hibranch_mem : i.branchSupport G H ∈ H.nodesAtDeepness G (i.deepness G H) := by
+      simpa using H.branchSupport_mem_nodesAtDeepness G i
+    have hP_eq : containingNode (i.deepness G H) x = ⟨i.branchSupport G H, hibranch_mem⟩ :=
+      hcontaining_eq_of_mem (i.deepness G H) ⟨i.branchSupport G H, hibranch_mem⟩ hx
+    let hbin : ∃ j : H.Index, j.deepness G H = i.deepness G H ∧
+        j.branchSupport G H = i.branchSupport G H := ⟨i, rfl, rfl⟩
+    let j := H.indexOfBinaryNode G hbin
+    have hj_eq : j = i := by
+      by_contra hij
+      exact H.ne_of_branchSupport_eq_false G hij
+        (H.indexOfBinaryNode_branchSupport G hbin)
+    simp [w, hP_eq, hbin, j, hj_eq, hi]
+  have hw0 : ∀ S, S ∈ H.nodesAtDeepness G 0 →
+      ∃ d : ℝ, Set.EqOn (w 0) (fun _ => d) S := by
+    intro S hS
+    refine ⟨0, ?_⟩
+    intro x hx
+    simp [w]
+  have hwpred : ∀ n S, S ∈ H.nodesAtDeepness G n →
+      ∃ d : ℝ, Set.EqOn (w (n + 1)) (fun _ => d) S := by
+    intro n S hS
+    let hbinProp : Prop := ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = S
+    refine ⟨if hbin : hbinProp then
+        let j := H.indexOfBinaryNode G hbin
+        if hj : j ∈ s then c j else 0
+      else 0, ?_⟩
+    intro x hx
+    have hP_eq : containingNode n x = ⟨S, hS⟩ := hcontaining_eq_of_mem n ⟨S, hS⟩ hx
+    simp [w, hP_eq, hbinProp]
+  have hstrong : MeasureTheory.IsStronglyPredictable (H.mathlibFiltration G) w := by
+    rcases HaarSystem.exists_filtration_martingale_average G H with ⟨_, _, hpredictable⟩
+    exact hpredictable w hw0 hwpred
+  have hmart : MeasureTheory.Martingale (H.martingaleFromPartition G f)
+      (H.mathlibFiltration G) G.μ :=
+    H.martingaleFromPartition_martingale G f (H.integrable_finite_wavelet_sum G s a)
+  have hLp : ∀ n, MeasureTheory.MemLp (H.martingaleFromPartition G f n) p G.μ := by
+    intro n
+    exact H.martingaleFromPartition_memLp G f p n
+  have hbound : ∀ n, ∀ᵐ x ∂G.μ, |w n x| ≤ 1 := by
+    intro n
+    cases n with
+    | zero =>
+        exact Filter.Eventually.of_forall (fun x => by simp [w])
+    | succ n =>
+        exact Filter.Eventually.of_forall (fun x => by
+          let P := containingNode n x
+          by_cases hbin : ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = P.1
+          · let j := H.indexOfBinaryNode G hbin
+            by_cases hj : j ∈ s
+            · simpa [w, P, hbin, j, hj] using hc j hj
+            · simp [w, P, hbin, j, hj]
+          · simp [w, P, hbin])
+  have htransform :
+      MeasureTheory.martingaleTransform w (H.martingaleFromPartition G f) (N + 1) =
+        fun x => ∑ i ∈ s, c i * a i * H.wavelet G i x := by
+    exact H.finite_wavelet_sum_eq_martingaleTransform G s a c f rfl w N hN hwv
+  have hself : H.martingaleFromPartition G f (N + 1) = f := by
+    refine H.martingaleFromPartition_eq_self_of_finite_wavelet_sum_const_on_nodes G s a (N + 1) ?_
+    intro i hi P hP
+    exact H.wavelet_eqOn_nodesAtDeepness_of_deepness_succ_le G i
+      (Nat.succ_le_succ (hN i hi)) P hP
+  calc
+    MeasureTheory.eLpNorm (fun x => ∑ i ∈ s, c i * a i * H.wavelet G i x) p G.μ =
+        MeasureTheory.eLpNorm
+          (MeasureTheory.martingaleTransform w (H.martingaleFromPartition G f) (N + 1)) p G.μ := by
+      rw [htransform]
+    _ ≤ ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+          MeasureTheory.eLpNorm (H.martingaleFromPartition G f (N + 1)) p G.μ := by
+      exact (MeasureTheory.Lp_Burkholder_inequality_martingaleTransform
+        p α G.μ (H.mathlibFiltration G) w (H.martingaleFromPartition G f)
+        hp_one hfin hstrong hmart hLp hbound) (N + 1)
+    _ = ENNReal.ofReal (Burkholder.pStar p.toReal - 1) * MeasureTheory.eLpNorm f p G.μ := by
+      rw [hself]
+    _ = ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+          MeasureTheory.eLpNorm (fun x => ∑ i ∈ s, a i * H.wavelet G i x) p G.μ := by
+      rfl
 
 end UnbalancedHaarWavelet
