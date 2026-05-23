@@ -58,12 +58,14 @@ def haarWaveletCoeff
     (μ : Measure α) (L R : Set α) (f : α → ℝ) : ℝ :=
   (∫ x, f x * haarWavelet μ L R x ∂μ) / haarWaveletL2NormSq μ L R
 
+/-- Unfolds the explicit local Haar square norm. -/
 @[simp]
 lemma haarWaveletL2NormSq_def
     (μ : Measure α) (L R : Set α) :
     haarWaveletL2NormSq μ L R =
       1 / (μ L).toReal + 1 / (μ R).toReal := rfl
 
+/-- Unfolds the local Haar coefficient into its integral-over-square-norm formula. -/
 @[simp]
 lemma haarWaveletCoeff_def
     (μ : Measure α) (L R : Set α) (f : α → ℝ) :
@@ -109,12 +111,14 @@ def FullHaarSystem.coeff
     (f : α → ℝ) (i : F.Index) : ℝ :=
   (∫ x, f x * F.function G i x ∂G.μ) / F.indexL2NormSq G i
 
+/-- The square norm of the father function is the reciprocal of the total mass. -/
 @[simp]
 lemma FullHaarSystem.indexL2NormSq_alpha
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (F : FullHaarSystem (G := G)) :
     F.indexL2NormSq G .alpha = 1 / (G.μ Set.univ).toReal := rfl
 
+/-- The square norm of a wavelet index is the sum of the reciprocal side masses. -/
 @[simp]
 lemma FullHaarSystem.indexL2NormSq_wavelet
     (G : Grid (α := α)) [DecidableEq (Set α)]
@@ -124,6 +128,7 @@ lemma FullHaarSystem.indexL2NormSq_wavelet
       1 / (G.μ (branchSupport j.branch.1.1)).toReal +
         1 / (G.μ (branchSupport j.branch.1.2)).toReal := rfl
 
+/-- The full-Haar coefficient of the father function is its normalized integral pairing. -/
 @[simp]
 lemma FullHaarSystem.coeff_alpha
     (G : Grid (α := α)) [DecidableEq (Set α)]
@@ -133,6 +138,7 @@ lemma FullHaarSystem.coeff_alpha
       (∫ x, f x * F.alphaFunction x ∂G.μ) /
         (1 / (G.μ Set.univ).toReal) := rfl
 
+/-- The full-Haar coefficient of a wavelet is its normalized integral pairing. -/
 @[simp]
 lemma FullHaarSystem.coeff_wavelet
     (G : Grid (α := α)) [DecidableEq (Set α)]

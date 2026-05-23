@@ -933,6 +933,10 @@ noncomputable def HaarSystem.indexOfBinaryNode
     H.Index :=
   Classical.choose hbin
 
+/--
+The canonical index chosen for a binary node has exactly the requested
+deepness.
+-/
 lemma HaarSystem.indexOfBinaryNode_deepness
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -941,6 +945,10 @@ lemma HaarSystem.indexOfBinaryNode_deepness
     (H.indexOfBinaryNode G hbin).deepness G H = n :=
   (Classical.choose_spec hbin).1
 
+/--
+The canonical index chosen for a binary node has exactly the requested branch
+support.
+-/
 lemma HaarSystem.indexOfBinaryNode_branchSupport
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))

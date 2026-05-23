@@ -1439,6 +1439,13 @@ lemma LongChain_to_Root.next_eq_of_degenerate_prev
     (by simpa [hpred_add] using hsupp₁.1)
     (by simpa [hpred_add] using hsupp₂.1)
 
+/--
+The left side of a nontrivial branch with at least two child cells cannot itself
+be a single partition cell.
+
+This prevents a genuinely grouped branch support from being mistaken for one
+node of the original grid.
+-/
 lemma HaarSystem.branchSupport_left_ne_partition_cell_of_two_le_card
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -1525,6 +1532,13 @@ lemma HaarSystem.branchSupport_left_ne_partition_cell_of_two_le_card
       G.grid.disjoint (level + 1) s t (hpart_left s hs) (hpart_left t ht) hst_ne
     exact (Set.disjoint_left.mp hdisj_st (hc_sub_s hz) (hc_sub_t hz)).elim
 
+/--
+The right side of a nontrivial branch with at least two child cells cannot
+itself be a single partition cell.
+
+This is the right-hand analogue of
+`HaarSystem.branchSupport_left_ne_partition_cell_of_two_le_card`.
+-/
 lemma HaarSystem.branchSupport_right_ne_partition_cell_of_two_le_card
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -1611,6 +1625,13 @@ lemma HaarSystem.branchSupport_right_ne_partition_cell_of_two_le_card
       G.grid.disjoint (level + 1) s t (hpart_right s hs) (hpart_right t ht) hst_ne
     exact (Set.disjoint_left.mp hdisj_st (hc_sub_s hz) (hc_sub_t hz)).elim
 
+/--
+If the same sufficiently nontrivial branch appears in two binary refinement
+trees, then the two ambient grid levels are equal.
+
+The cardinality assumption rules out degenerate singleton supports, where the
+same set can be viewed at consecutive levels.
+-/
 lemma HaarSystem.branch_level_eq_of_same_pair_two_le_support
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -1860,6 +1881,13 @@ lemma LongChain_to_Root.ne_final_of_split_right_left
   rcases hchain₁.final_support_nonempty G H with ⟨x, hx⟩
   exact (Set.disjoint_left.mp hdisj hx (by simpa [hend] using hx)).elim
 
+/--
+Two long chains that agree at the previous node and both move into the same
+left support must agree at the next node.
+
+The proof separates genuine binary moves from singleton degeneracies, using the
+branch-support uniqueness lemmas above.
+-/
 lemma LongChain_to_Root.next_eq_of_same_left
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -2035,6 +2063,13 @@ lemma LongChain_to_Root.eq_on_common_prefix_of_no_split
         simpa using ih hi_m hi_n
       exact hno_split (i + 1) hi_pos him hin hprev
 
+/--
+A long chain never repeats a node.
+
+At a genuine split the support strictly shrinks; through degenerate steps the
+grid level strictly increases.  Either way, returning to an earlier node is
+impossible.
+-/
 lemma LongChain_to_Root.no_repeats
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) {n : ℕ}
@@ -2078,6 +2113,13 @@ lemma LongChain_to_Root.no_repeats
       rw [heq]
     omega
 
+/--
+Two long chains that agree at the previous node and choose the same side of the
+same split agree at the next node.
+
+This packages the left and right one-step uniqueness arguments into the form
+used by the global uniqueness proof for long chains.
+-/
 lemma LongChain_to_Root.next_eq_of_same_side
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -3751,6 +3793,12 @@ lemma exists_branch_support_eq_right_of_two_le_card_local
         omega
   exact maximal_compact_inside_p2 hp ⟨q, hq, hq_sub_p2⟩
 
+/--
+The two sides of an indexed Haar branch are distinct.
+
+The binary refinement tree gives nonempty disjoint components, so equality of
+the two finite sets would contradict disjointness.
+-/
 lemma HaarSystem.Index.branch_components_ne
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
@@ -3765,6 +3813,10 @@ lemma HaarSystem.Index.branch_components_ne
   exact (Finset.disjoint_left.mp (T.DisjointComponents i.branch.1 i.branch.2))
     hs hs_right
 
+/--
+For the binary refinement trees used here, the combinatorial children and tops
+are the same finite family of grid children.
+-/
 lemma HaarSystem.binaryRefinement_childs_eq_tops
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
