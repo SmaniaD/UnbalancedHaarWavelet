@@ -31,6 +31,7 @@ noncomputable section
 
 open scoped ENNReal symmDiff
 
+/-- The real-valued `Lp` space over the grid measure. -/
 abbrev FullHaarLpSpace
     {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) (p : ENNReal) : Type _ :=

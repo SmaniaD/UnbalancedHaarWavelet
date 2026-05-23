@@ -357,8 +357,9 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (n : ℕ) (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+    (hsplit : 2 ≤ (G.childrenFinset n Q).card)
     (p q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches})
     (hpq : p ≠ q)
     (hAB : Disjoint (branchSupport p.1.1) (branchSupport p.1.2))
     (hCD : Disjoint (branchSupport q.1.1) (branchSupport q.1.2))
@@ -373,7 +374,7 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
         (branchSupport q.1.1 ∪ branchSupport q.1.2)
       ∨ branchSupport p.1.1 ∪ branchSupport p.1.2 ⊆ branchSupport q.1.1
       ∨ branchSupport p.1.1 ∪ branchSupport p.1.2 ⊆ branchSupport q.1.2) :
-    ∫ x, H.haarWavelets n Q hQ p x * H.haarWavelets n Q hQ q x ∂ G.μ = 0 := by
+    ∫ x, H.haarWavelets n Q hQ hsplit p x * H.haarWavelets n Q hQ hsplit q x ∂ G.μ = 0 := by
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
   let _ := hpq
   rw [H.haarWavelets_def, H.haarWavelets_def]
@@ -408,11 +409,12 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G))
     (n : ℕ) (Q : Set α) (hQ : Q ∈ G.grid.partitions n)
+    (hsplit : 2 ≤ (G.childrenFinset n Q).card)
     (p q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hsplit).Branches})
     (hpq : p ≠ q) :
-    ∫ x, H.haarWavelets n Q hQ p x * H.haarWavelets n Q hQ q x ∂ G.μ = 0 := by
-  let T := H.binaryRefinement.tree n Q hQ
+    ∫ x, H.haarWavelets n Q hQ hsplit p x * H.haarWavelets n Q hQ hsplit q x ∂ G.μ = 0 := by
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hpq_val : p.1 ≠ q.1 := by
     intro h
     exact hpq (Subtype.ext h)
@@ -423,19 +425,19 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hp_childs.1 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hp_childs.2 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hq_childs.1 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hq_childs.2 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
   have hq_nonempty : q.1.1.Nonempty ∧ q.1.2.Nonempty := T.NonemptyPairs q.1 q.2
   have hAB_cells : Disjoint p.1.1 p.1.2 := T.DisjointComponents p.1 p.2
@@ -520,7 +522,7 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
     have hsub : branchSupport p.1.1 ∪ branchSupport p.1.2 ⊆ branchSupport q.1.1 :=
       Set.union_subset (branchSupport_mono hp1_sub_q1) (branchSupport_mono hp2_sub_q1)
     exact HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
-      G H n Q hQ p q hpq hAB hCD hC_meas hA_meas hB_meas hA_pos hB_pos
+      G H n Q hQ hsplit p q hpq hAB hCD hC_meas hA_meas hB_meas hA_pos hB_pos
       (Or.inr (Or.inl hsub))
   · have hp1_sub_q2 : p.1.1 ⊆ q.1.2 := by
       intro s hs
@@ -531,7 +533,7 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
     have hsub : branchSupport p.1.1 ∪ branchSupport p.1.2 ⊆ branchSupport q.1.2 :=
       Set.union_subset (branchSupport_mono hp1_sub_q2) (branchSupport_mono hp2_sub_q2)
     exact HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
-      G H n Q hQ p q hpq hAB hCD hC_meas hA_meas hB_meas hA_pos hB_pos
+      G H n Q hQ hsplit p q hpq hAB hCD hC_meas hA_meas hB_meas hA_pos hB_pos
       (Or.inr (Or.inr hsub))
   · have hq1_sub_p1 : q.1.1 ⊆ p.1.1 := by
       intro s hs
@@ -542,14 +544,14 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
     have hsub_swap : branchSupport q.1.1 ∪ branchSupport q.1.2 ⊆ branchSupport p.1.1 :=
       Set.union_subset (branchSupport_mono hq1_sub_p1) (branchSupport_mono hq2_sub_p1)
     have hswap :
-        ∫ x, H.haarWavelets n Q hQ q x * H.haarWavelets n Q hQ p x ∂ G.μ = 0 :=
+        ∫ x, H.haarWavelets n Q hQ hsplit q x * H.haarWavelets n Q hQ hsplit p x ∂ G.μ = 0 :=
       HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
-        G H n Q hQ q p (by simpa [ne_eq] using hpq.symm)
+        G H n Q hQ hsplit q p (by simpa [ne_eq] using hpq.symm)
         hCD hAB hA_meas hC_meas hD_meas hC_pos hD_pos
         (Or.inr (Or.inl hsub_swap))
     have hmul_comm :
-        (fun x => H.haarWavelets n Q hQ p x * H.haarWavelets n Q hQ q x)
-          = (fun x => H.haarWavelets n Q hQ q x * H.haarWavelets n Q hQ p x) := by
+        (fun x => H.haarWavelets n Q hQ hsplit p x * H.haarWavelets n Q hQ hsplit q x)
+          = (fun x => H.haarWavelets n Q hQ hsplit q x * H.haarWavelets n Q hQ hsplit p x) := by
       funext x
       rw [mul_comm]
     rw [hmul_comm]
@@ -563,14 +565,14 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
     have hsub_swap : branchSupport q.1.1 ∪ branchSupport q.1.2 ⊆ branchSupport p.1.2 :=
       Set.union_subset (branchSupport_mono hq1_sub_p2) (branchSupport_mono hq2_sub_p2)
     have hswap :
-        ∫ x, H.haarWavelets n Q hQ q x * H.haarWavelets n Q hQ p x ∂ G.μ = 0 :=
+        ∫ x, H.haarWavelets n Q hQ hsplit q x * H.haarWavelets n Q hQ hsplit p x ∂ G.μ = 0 :=
       HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_core
-        G H n Q hQ q p (by simpa [ne_eq] using hpq.symm)
+        G H n Q hQ hsplit q p (by simpa [ne_eq] using hpq.symm)
         hCD hAB hA_meas hC_meas hD_meas hC_pos hD_pos
         (Or.inr (Or.inr hsub_swap))
     have hmul_comm :
-        (fun x => H.haarWavelets n Q hQ p x * H.haarWavelets n Q hQ q x)
-          = (fun x => H.haarWavelets n Q hQ q x * H.haarWavelets n Q hQ p x) := by
+        (fun x => H.haarWavelets n Q hQ hsplit p x * H.haarWavelets n Q hQ hsplit q x)
+          = (fun x => H.haarWavelets n Q hQ hsplit q x * H.haarWavelets n Q hQ hsplit p x) := by
       funext x
       rw [mul_comm]
     rw [hmul_comm]
@@ -584,16 +586,18 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_distinct_Q
     (n : ℕ)
     (Q : Set α)
     (hQ : Q ∈ G.grid.partitions n)
+    (hQsplit : 2 ≤ (G.childrenFinset n Q).card)
     (P : Set α)
     (hP : P ∈ G.grid.partitions n)
+    (hPsplit : 2 ≤ (G.childrenFinset n P).card)
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hQsplit).Branches})
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n P hP).Branches})
+      r ∈ (H.binaryRefinement.tree n P hP hPsplit).Branches})
     (hPQ : P ≠ Q) :
-    ∫ x, H.haarWavelets n Q hQ q x * H.haarWavelets n P hP p x ∂ G.μ = 0 := by
-  let TP := H.binaryRefinement.tree n P hP
-  let TQ := H.binaryRefinement.tree n Q hQ
+    ∫ x, H.haarWavelets n Q hQ hQsplit q x * H.haarWavelets n P hP hPsplit p x ∂ G.μ = 0 := by
+  let TP := H.binaryRefinement.tree n P hP hPsplit
+  let TQ := H.binaryRefinement.tree n Q hQ hQsplit
   have hQP_disj : Disjoint Q P := (G.grid.disjoint n P Q hP hQ hPQ).symm
   have hp_childs : p.1.1 ⊆ TP.Childs ∧ p.1.2 ⊆ TP.Childs :=
     TP.TreeStructureChilds p.1 p.2
@@ -604,28 +608,28 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_distinct_Q
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TP.Childs := hp_childs.1 hs
     have hs_children : s ∈ G.children n P :=
-      (H.binaryRefinement.childs_are_children n P hP s).1 hs_child
+      (H.binaryRefinement.childs_are_children n P hP hPsplit s).1 hs_child
     exact hs_children.2 hxs
   have hp2_sub_P : branchSupport p.1.2 ⊆ P := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TP.Childs := hp_childs.2 hs
     have hs_children : s ∈ G.children n P :=
-      (H.binaryRefinement.childs_are_children n P hP s).1 hs_child
+      (H.binaryRefinement.childs_are_children n P hP hPsplit s).1 hs_child
     exact hs_children.2 hxs
   have hq1_sub_Q : branchSupport q.1.1 ⊆ Q := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TQ.Childs := hq_childs.1 hs
     have hs_children : s ∈ G.children n Q :=
-      (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child
+      (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child
     exact hs_children.2 hxs
   have hq2_sub_Q : branchSupport q.1.2 ⊆ Q := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TQ.Childs := hq_childs.2 hs
     have hs_children : s ∈ G.children n Q :=
-      (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child
+      (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child
     exact hs_children.2 hxs
   have hAC : Disjoint (branchSupport q.1.1) (branchSupport p.1.1) :=
     (hQP_disj.mono_left hq1_sub_Q).mono_right hp1_sub_P
@@ -653,16 +657,18 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_lt_level
     (hnm : n < m)
     (Q : Set α)
     (hQ : Q ∈ G.grid.partitions n)
+    (hQsplit : 2 ≤ (G.childrenFinset n Q).card)
     (q : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree n Q hQ).Branches})
+      r ∈ (H.binaryRefinement.tree n Q hQ hQsplit).Branches})
     (P : Set α)
     (hP : P ∈ G.grid.partitions m)
+    (hPsplit : 2 ≤ (G.childrenFinset m P).card)
     (p : {r : Finset (Set α) × Finset (Set α) //
-      r ∈ (H.binaryRefinement.tree m P hP).Branches}) :
-    ∫ x, H.haarWavelets m P hP p x * H.haarWavelets n Q hQ q x ∂ G.μ = 0 := by
+      r ∈ (H.binaryRefinement.tree m P hP hPsplit).Branches}) :
+    ∫ x, H.haarWavelets m P hP hPsplit p x * H.haarWavelets n Q hQ hQsplit q x ∂ G.μ = 0 := by
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  let TP := H.binaryRefinement.tree m P hP
-  let TQ := H.binaryRefinement.tree n Q hQ
+  let TP := H.binaryRefinement.tree m P hP hPsplit
+  let TQ := H.binaryRefinement.tree n Q hQ hQsplit
   have hp_childs : p.1.1 ⊆ TP.Childs ∧ p.1.2 ⊆ TP.Childs :=
     TP.TreeStructureChilds p.1 p.2
   have hq_childs : q.1.1 ⊆ TQ.Childs ∧ q.1.2 ⊆ TQ.Childs :=
@@ -670,19 +676,19 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_lt_level
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (m + 1) := by
     intro s hs
     have hs_child : s ∈ TP.Childs := hp_childs.1 hs
-    exact (H.binaryRefinement.childs_are_children m P hP s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children m P hP hPsplit s).1 hs_child |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (m + 1) := by
     intro s hs
     have hs_child : s ∈ TP.Childs := hp_childs.2 hs
-    exact (H.binaryRefinement.childs_are_children m P hP s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children m P hP hPsplit s).1 hs_child |>.1
   have hq1_part : ∀ s, s ∈ q.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ TQ.Childs := hq_childs.1 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child |>.1
   have hq2_part : ∀ s, s ∈ q.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ TQ.Childs := hq_childs.2 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child |>.1
   have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := TP.NonemptyPairs p.1 p.2
   have hAB_cells : Disjoint p.1.1 p.1.2 := TP.DisjointComponents p.1 p.2
   have hCD_cells : Disjoint q.1.1 q.1.2 := TQ.DisjointComponents q.1 q.2
@@ -709,35 +715,35 @@ theorem HaarSystem.integral_mul_haarWavelets_eq_zero_of_lt_level
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TP.Childs := hp_childs.1 hs
     have hs_children : s ∈ G.children m P :=
-      (H.binaryRefinement.childs_are_children m P hP s).1 hs_child
+      (H.binaryRefinement.childs_are_children m P hP hPsplit s).1 hs_child
     exact hs_children.2 hxs
   have hp2_sub_P : branchSupport p.1.2 ⊆ P := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TP.Childs := hp_childs.2 hs
     have hs_children : s ∈ G.children m P :=
-      (H.binaryRefinement.childs_are_children m P hP s).1 hs_child
+      (H.binaryRefinement.childs_are_children m P hP hPsplit s).1 hs_child
     exact hs_children.2 hxs
   have hq1_sub_Q : branchSupport q.1.1 ⊆ Q := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TQ.Childs := hq_childs.1 hs
     have hs_children : s ∈ G.children n Q :=
-      (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child
+      (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child
     exact hs_children.2 hxs
   have hq2_sub_Q : branchSupport q.1.2 ⊆ Q := by
     intro x hx
     rcases (by simpa [branchSupport] using hx) with ⟨s, hs, hxs⟩
     have hs_child : s ∈ TQ.Childs := hq_childs.2 hs
     have hs_children : s ∈ G.children n Q :=
-      (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child
+      (H.binaryRefinement.childs_are_children n Q hQ hQsplit s).1 hs_child
     exact hs_children.2 hxs
   have hPQ_cases : P ⊆ Q ∨ Disjoint P Q :=
     G.partition_subset_or_disjoint_of_le n m hnm.le Q hQ P hP
   rcases hPQ_cases with hPQ_sub | hPQ_disj
   · obtain ⟨c, hc_child, hPc⟩ := G.exists_child_containing_of_lt n m hnm Q hQ P hP hPQ_sub
     have hc_in_childs : c ∈ TQ.Childs :=
-      (H.binaryRefinement.childs_are_children n Q hQ c).2 hc_child
+      (H.binaryRefinement.childs_are_children n Q hQ hQsplit c).2 hc_child
     have hp1_sub_c : branchSupport p.1.1 ⊆ c := hp1_sub_P.trans hPc
     have hp2_sub_c : branchSupport p.1.2 ⊆ c := hp2_sub_P.trans hPc
     by_cases hc_q1 : c ∈ q.1.1
@@ -821,17 +827,20 @@ theorem HaarSystem.integral_mul_wavelet_eq_zero_of_ne
     (i j : H.Index)
     (hij : i ≠ j) :
   ∫ x, HaarSystem.wavelet G H i x * HaarSystem.wavelet G H j x ∂ G.μ = 0 := by
-  rcases i with ⟨ni, Qi, hQi, pi⟩
-  rcases j with ⟨nj, Qj, hQj, pj⟩
+  rcases i with ⟨ni, Qi, hQi, hQisplit, pi⟩
+  rcases j with ⟨nj, Qj, hQj, hQjsplit, pj⟩
   dsimp [HaarSystem.wavelet]
   rcases lt_trichotomy ni nj with hlt | hEq | hgt
   · have hswap :
-        ∫ x, H.haarWavelets nj Qj hQj pj x * H.haarWavelets ni Qi hQi pi x ∂ G.μ = 0 :=
+        ∫ x, H.haarWavelets nj Qj hQj hQjsplit pj x *
+          H.haarWavelets ni Qi hQi hQisplit pi x ∂ G.μ = 0 :=
       HaarSystem.integral_mul_haarWavelets_eq_zero_of_lt_level
-        G H ni nj hlt Qi hQi pi Qj hQj pj
+        G H ni nj hlt Qi hQi hQisplit pi Qj hQj hQjsplit pj
     have hmul_comm :
-        (fun x => H.haarWavelets ni Qi hQi pi x * H.haarWavelets nj Qj hQj pj x)
-          = (fun x => H.haarWavelets nj Qj hQj pj x * H.haarWavelets ni Qi hQi pi x) := by
+        (fun x => H.haarWavelets ni Qi hQi hQisplit pi x *
+          H.haarWavelets nj Qj hQj hQjsplit pj x)
+          = (fun x => H.haarWavelets nj Qj hQj hQjsplit pj x *
+            H.haarWavelets ni Qi hQi hQisplit pi x) := by
       funext x
       rw [mul_comm]
     rw [hmul_comm]
@@ -841,20 +850,22 @@ theorem HaarSystem.integral_mul_wavelet_eq_zero_of_ne
     · subst hQQ
       have hproof : hQi = hQj := Subsingleton.elim _ _
       subst hQj
+      have hsplitProof : hQisplit = hQjsplit := Subsingleton.elim _ _
+      subst hQjsplit
       have hpij : pi ≠ pj := by
         intro hpij
         apply hij
         cases hpij
         rfl
       exact HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct
-        G H ni Qi hQi pi pj hpij
+        G H ni Qi hQi hQisplit pi pj hpij
     · exact HaarSystem.integral_mul_haarWavelets_eq_zero_of_distinct_distinct_Q
-        G H ni Qi hQi Qj hQj pi pj (by
+        G H ni Qi hQi hQisplit Qj hQj hQjsplit pi pj (by
           intro h
           apply hQQ
           exact h.symm)
   · exact HaarSystem.integral_mul_haarWavelets_eq_zero_of_lt_level
-      G H nj ni hgt Qj hQj pj Qi hQi pi
+      G H nj ni hgt Qj hQj hQjsplit pj Qi hQi hQisplit pi
 
 /-- Every globally indexed Haar wavelet has zero mean. -/
 theorem HaarSystem.integral_wavelet_eq_zero
@@ -863,19 +874,19 @@ theorem HaarSystem.integral_wavelet_eq_zero
     (i : H.Index) :
     ∫ x, HaarSystem.wavelet G H i x ∂ G.μ = 0 := by
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  rcases i with ⟨n, Q, hQ, p⟩
+  rcases i with ⟨n, Q, hQ, hsplit, p⟩
   dsimp [HaarSystem.wavelet]
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds p.1 p.2
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hp_childs.1 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
     have hs_child : s ∈ T.Childs := hp_childs.2 hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 hs_child |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 hs_child |>.1
   have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
   have hAB_cells : Disjoint p.1.1 p.1.2 := T.DisjointComponents p.1 p.2
   have hp1_pos_cells : ∀ s, s ∈ p.1.1 → 0 < G.μ s := by
@@ -906,17 +917,17 @@ theorem HaarSystem.integrable_wavelet
     (i : H.Index) :
     MeasureTheory.Integrable (H.wavelet G i) G.μ := by
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  rcases i with ⟨n, Q, hQ, p⟩
+  rcases i with ⟨n, Q, hQ, hsplit, p⟩
   dsimp [HaarSystem.wavelet]
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds p.1 p.2
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.1 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.1 hs) |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.2 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.2 hs) |>.1
   have hA_meas : MeasurableSet (branchSupport p.1.1) :=
     measurableSet_branchSupport_of_partition G n p.1.1 hp1_part
   have hB_meas : MeasurableSet (branchSupport p.1.2) :=
@@ -931,11 +942,11 @@ theorem HaarSystem.integrable_wavelet_mul_wavelet
     (H : HaarSystem (G := G))
     (i j : H.Index) :
     MeasureTheory.Integrable (fun x => H.wavelet G i x * H.wavelet G j x) G.μ := by
-  rcases j with ⟨n, Q, hQ, p⟩
+  rcases j with ⟨n, Q, hQ, hsplit, p⟩
   exact (H.integrable_wavelet G i).mul_bdd
     (c := ‖(1 / (G.μ (branchSupport p.1.1)).toReal : ℝ)‖ +
       ‖(1 / (G.μ (branchSupport p.1.2)).toReal : ℝ)‖)
-    (H.integrable_wavelet G { level := n, cell := Q, hcell := hQ, branch := p }).aestronglyMeasurable
+    (H.integrable_wavelet G { level := n, cell := Q, hcell := hQ, hsplit := hsplit, branch := p }).aestronglyMeasurable
     (by
       dsimp [HaarSystem.wavelet]
       exact Filter.Eventually.of_forall
@@ -951,17 +962,17 @@ theorem HaarSystem.integral_wavelet_mul_self_pos
     (i : H.Index) :
     0 < ∫ x, H.wavelet G i x * H.wavelet G i x ∂G.μ := by
   letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
-  rcases i with ⟨n, Q, hQ, p⟩
+  rcases i with ⟨n, Q, hQ, hsplit, p⟩
   dsimp [HaarSystem.wavelet]
-  let T := H.binaryRefinement.tree n Q hQ
+  let T := H.binaryRefinement.tree n Q hQ hsplit
   have hp_childs : p.1.1 ⊆ T.Childs ∧ p.1.2 ⊆ T.Childs :=
     T.TreeStructureChilds p.1 p.2
   have hp1_part : ∀ s, s ∈ p.1.1 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.1 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.1 hs) |>.1
   have hp2_part : ∀ s, s ∈ p.1.2 → s ∈ G.grid.partitions (n + 1) := by
     intro s hs
-    exact (H.binaryRefinement.childs_are_children n Q hQ s).1 (hp_childs.2 hs) |>.1
+    exact (H.binaryRefinement.childs_are_children n Q hQ hsplit s).1 (hp_childs.2 hs) |>.1
   have hp_nonempty : p.1.1.Nonempty ∧ p.1.2.Nonempty := T.NonemptyPairs p.1 p.2
   have hAB_cells : Disjoint p.1.1 p.1.2 := T.DisjointComponents p.1 p.2
   have hp1_pos_cells : ∀ s, s ∈ p.1.1 → 0 < G.μ s := by
