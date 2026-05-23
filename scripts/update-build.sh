@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Deve ser rodado na raiz do projeto Lake.
+# Run this script from the root of a Lake project.
 
 if [ ! -f lakefile.toml ] && [ ! -f lakefile.lean ]; then
   echo "Error: run this script from the root of a Lake project."
@@ -14,7 +14,7 @@ if git rev-parse --show-toplevel >/dev/null 2>&1; then
 fi
 repo_name="$(basename "$repo_root")"
 
-# Fallback para o nome do repositório quando não for possível detectar o pacote.
+# Fall back to the repository name when the package name cannot be detected.
 pkg_name="$repo_name"
 if [ -f lakefile.toml ]; then
   detected_pkg="$(sed -n 's/^name = "\(.*\)"/\1/p' lakefile.toml | head -n1)"
