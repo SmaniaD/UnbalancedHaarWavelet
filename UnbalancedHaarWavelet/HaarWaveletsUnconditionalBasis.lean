@@ -792,50 +792,6 @@ theorem FullHaarSystem.toLp_function_complex_ne_zero
   exact FullHaarSystem.toLp_function_ne_zero G F p hmem i hzero_real
 
 /--
-Packages a Haar index as explicit level/cell/branch data.
-
-This is just a bookkeeping equivalence used later for countability.
--/
-noncomputable def HaarSystem.Index.equivSigma
-    {α : Type*} [MeasurableSpace α]
-    (G : Grid (α := α)) [DecidableEq (Set α)]
-    (H : HaarSystem (G := G)) :
-    H.Index ≃ H.Index := by
-  exact Equiv.refl H.Index
-
-/--
-Countability of Haar indices, obtained from the sigma representation above.
--/
-theorem HaarSystem.Index.countable
-    {α : Type*} [MeasurableSpace α]
-    (G : Grid (α := α)) [DecidableEq (Set α)]
-    (H : HaarSystem (G := G)) :
-    Countable H.Index := by
-  sorry
-
-/--
-Chooses a canonical Haar index at each level by taking a root branch of some
-cell in that level partition.
--/
-noncomputable def HaarSystem.Index.rootAtLevel
-    {α : Type*} [MeasurableSpace α]
-    (G : Grid (α := α)) [DecidableEq (Set α)]
-    (H : HaarSystem (G := G)) (n : ℕ) : H.Index := by
-  classical
-  exact Classical.choice (by sorry : Nonempty H.Index)
-
-    /--
-    Infinitude of Haar indices, witnessed by sending each natural number to the
-    chosen root index at that level.
-    -/
-theorem HaarSystem.Index.infinite
-    {α : Type*} [MeasurableSpace α]
-    (G : Grid (α := α)) [DecidableEq (Set α)]
-    (H : HaarSystem (G := G)) :
-    Infinite H.Index := by
-  sorry
-
-/--
 Splits full Haar indices into either the special `alpha` index or a wavelet
 index.
 -/
@@ -858,35 +814,33 @@ noncomputable def FullHaarSystem.Index.equivOption
     cases i <;> rfl
 
 /--
-Builds an enumeration of full Haar indices by combining countability and
-infinitude.
+Builds an enumeration of full Haar indices from explicit countability and
+infinitude assumptions.
+
+This is deliberately conditional: for grids with only finitely many nontrivial
+Haar wavelets, the abstract-index basis theorem below is the right final
+statement, and no equivalence `ℕ ≃ F.Index` should be asserted.
 -/
-theorem FullHaarSystem.index_nonempty_equiv_nat
+theorem FullHaarSystem.index_nonempty_equiv_nat_of_countable_infinite
     {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
-    (F : FullHaarSystem (G := G)) :
+    (F : FullHaarSystem (G := G))
+    [Countable F.Index] [Infinite F.Index] :
     Nonempty (ℕ ≃ F.Index) := by
   classical
-  let H : HaarSystem (G := G) := F.toHaarSystem
-  letI : Countable H.Index := HaarSystem.Index.countable G H
-  letI : Infinite H.Index := HaarSystem.Index.infinite G H
-  letI : Countable F.Index :=
-    (FullHaarSystem.Index.equivOption G F).injective.countable
-  letI : Infinite F.Index :=
-    Infinite.of_injective
-      (FullHaarSystem.Index.equivOption G F).symm
-      (FullHaarSystem.Index.equivOption G F).symm.injective
   simpa using (nonempty_equiv_of_countable (α := ℕ) (β := F.Index))
 
 /--
-Concrete chosen enumeration of full Haar indices.
+Concrete chosen enumeration of full Haar indices, available only when the full
+index type is countably infinite.
 -/
-noncomputable def FullHaarSystem.indexEquivNat
+noncomputable def FullHaarSystem.indexEquivNat_of_countable_infinite
     {α : Type*} [MeasurableSpace α]
     (G : Grid (α := α)) [DecidableEq (Set α)]
-    (F : FullHaarSystem (G := G)) :
+    (F : FullHaarSystem (G := G))
+    [Countable F.Index] [Infinite F.Index] :
     ℕ ≃ F.Index :=
-  Classical.choice (FullHaarSystem.index_nonempty_equiv_nat G F)
+  Classical.choice (FullHaarSystem.index_nonempty_equiv_nat_of_countable_infinite G F)
 
 /--
 This is the generic final step.
@@ -1021,12 +975,13 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_
     (F : FullHaarSystem (G := G))
     (p : ENNReal)
   [Fact (1 ≤ p)]
+    [Countable F.Index] [Infinite F.Index]
     (hp_one : 1 < p)
     (hp_top : p < ⊤) :
     ∃ (e : ℕ ≃ F.Index) (b : UnconditionalSchauderBasis ℝ (FullHaarLpSpace G p)),
       b.basis = (fun n =>
         (FullHaarSystem.memLp_function G F p (e n)).toLp (F.function G (e n))) := by
-  let e : ℕ ≃ F.Index := FullHaarSystem.indexEquivNat G F
+  let e : ℕ ≃ F.Index := FullHaarSystem.indexEquivNat_of_countable_infinite G F
   let hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ :=
     FullHaarSystem.memLp_function G F p
   have hfin : p ≠ ⊤ := ne_of_lt hp_top
@@ -1069,13 +1024,14 @@ theorem exists_fullHaarSystem_unconditionalSchauderBasis_of_BurkholderSignBound_
     (F : FullHaarSystem (G := G))
     (p : ENNReal)
   [Fact (1 ≤ p)]
+    [Countable F.Index] [Infinite F.Index]
     (hp_one : 1 < p)
     (hp_top : p < ⊤) :
     ∃ (e : ℕ ≃ F.Index) (b : UnconditionalSchauderBasis ℂ (FullHaarLpSpaceComplex G p)),
       b.basis = (fun n =>
         ((FullHaarSystem.memLp_function G F p (e n)).ofReal (K := ℂ)).toLp
           (fun x => (F.function G (e n) x : ℂ))) := by
-  let e : ℕ ≃ F.Index := FullHaarSystem.indexEquivNat G F
+  let e : ℕ ≃ F.Index := FullHaarSystem.indexEquivNat_of_countable_infinite G F
   let hmem : ∀ i : F.Index, MeasureTheory.MemLp (F.function G i) p G.μ :=
     FullHaarSystem.memLp_function G F p
   have hfin : p ≠ ⊤ := ne_of_lt hp_top
