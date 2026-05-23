@@ -67,38 +67,57 @@ lemma HaarSystem.measurableSet_of_mem_nodesAtDeepness
     (H : HaarSystem (G := G)) {n : ℕ} {S : Set α}
     (hS : S ∈ H.nodesAtDeepness G n) :
     MeasurableSet S := by
-  obtain ⟨_, _, _, _, _, hnode_split, _⟩ := H.binaryGrid_structure G
-  obtain ⟨i, p, _, hp, _, _, _, _, _, h_union, _⟩ := hnode_split n S hS
-  let T := H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit
-  have hp_childs : p.1 ⊆ T.Childs ∧ p.2 ⊆ T.Childs :=
-    T.TreeStructureChilds p hp
-  have hp1_part : ∀ s, s ∈ p.1 → s ∈ G.grid.partitions (i.level + 1) := by
-    intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
-      (hp_childs.1 hs) |>.1
-  have hp2_part : ∀ s, s ∈ p.2 → s ∈ G.grid.partitions (i.level + 1) := by
-    intro s hs
-    exact (H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit s).1
-      (hp_childs.2 hs) |>.1
-  have hA_meas : MeasurableSet (branchSupport p.1) :=
-    measurableSet_branchSupport_of_partition G i.level p.1 hp1_part
-  have hB_meas : MeasurableSet (branchSupport p.2) :=
-    measurableSet_branchSupport_of_partition G i.level p.2 hp2_part
-  rw [h_union]
-  exact hA_meas.union hB_meas
+  classical
+  rcases H.node_has_one_or_two_children G hS with hdeg | hbin
+  · rcases hdeg with ⟨_C, _hC, hCeq, level, cell, hcell, _hcard, hS_cell⟩
+    rw [hS_cell]
+    exact G.grid.measurable level cell hcell
+  · rcases hbin with ⟨i, _hiDeep, hiS, _hne, _hA_mem, _hB_mem,
+      _hA_sub, _hB_sub, h_union, _hdisj⟩
+    let A := UnbalancedHaarWavelet.branchSupport i.branch.1.1
+    let B := UnbalancedHaarWavelet.branchSupport i.branch.1.2
+    have hA_meas : MeasurableSet A := by
+      dsimp [A, UnbalancedHaarWavelet.branchSupport]
+      apply MeasurableSet.biUnion_finset
+      intro t ht
+      have ht_child :
+          t ∈ (H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit).Childs :=
+        (H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit).TreeStructureChilds
+          i.branch.1 i.branch.2 |>.1 ht
+      exact G.grid.measurable (i.level + 1) t
+        ((H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit t).1
+          ht_child).1
+    have hB_meas : MeasurableSet B := by
+      dsimp [B, UnbalancedHaarWavelet.branchSupport]
+      apply MeasurableSet.biUnion_finset
+      intro t ht
+      have ht_child :
+          t ∈ (H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit).Childs :=
+        (H.binaryRefinement.tree i.level i.cell i.hcell i.hsplit).TreeStructureChilds
+          i.branch.1 i.branch.2 |>.2 ht
+      exact G.grid.measurable (i.level + 1) t
+        ((H.binaryRefinement.childs_are_children i.level i.cell i.hcell i.hsplit t).1
+          ht_child).1
+    rw [← hiS, h_union]
+    exact hA_meas.union hB_meas
 
 /-- The generated measurable spaces from the depth partitions form an increasing sequence. -/
 lemma HaarSystem.measurableSpaceAtDeepness_mono
     (G : Grid (α := α)) [DecidableEq (Set α)]
     (H : HaarSystem (G := G)) (n : ℕ) :
     H.measurableSpaceAtDeepness G n ≤ H.measurableSpaceAtDeepness G (n + 1) := by
-  obtain ⟨_, _, _, _, hchildren, _, _⟩ := H.binaryGrid_structure G
+  obtain ⟨_, _, _, _, hchildren⟩ := H.binaryGrid_structure G
   refine MeasurableSpace.generateFrom_le ?_
   intro S hS
-  obtain ⟨AB, _, hA_mem, hB_mem, _, _, h_union, _, _⟩ := hchildren n S hS
-  rw [h_union]
-  exact (MeasurableSpace.measurableSet_generateFrom hA_mem).union
-    (MeasurableSpace.measurableSet_generateFrom hB_mem)
+  rcases hchildren n S hS with hdeg | hbin
+  · rcases hdeg with ⟨C, hC, hCeq, _⟩
+    rw [← hCeq]
+    exact MeasurableSpace.measurableSet_generateFrom hC
+  · rcases hbin with ⟨i, _hiDeep, _hiS, _hne, hA_mem, hB_mem,
+      _hA_sub, _hB_sub, h_union, _hdisj⟩
+    rw [h_union]
+    exact (MeasurableSpace.measurableSet_generateFrom hA_mem).union
+      (MeasurableSpace.measurableSet_generateFrom hB_mem)
 
 /-- The depth-`n` measurable space sits inside the ambient measurable space. -/
 lemma HaarSystem.measurableSpaceAtDeepness_le
@@ -156,7 +175,7 @@ lemma HaarSystem.nodesAtDeepness_add_refines_lemma
     ∃ T ∈ H.nodesAtDeepness G n, S ⊆ T :=
   by
     intro hS
-    obtain ⟨_, _, _, hparent, _, _, _⟩ := H.binaryGrid_structure G
+    obtain ⟨_, _, _, hparent, _⟩ := H.binaryGrid_structure G
     simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using
       hparent (n + 1) S (Nat.succ_ne_zero n) hS
 
@@ -193,7 +212,7 @@ lemma HaarSystem.nodesAtDeepness_pairwise_disjoint_or_equal
     ∀ S₁ S₂, S₁ ∈ H.nodesAtDeepness G n → S₂ ∈ H.nodesAtDeepness G n →
       S₁ = S₂ ∨ Disjoint S₁ S₂ := by
   intro S₁ S₂ hS₁ hS₂
-  rcases H.binaryGrid_structure G with ⟨_, hdisj, _, _, _, _, _⟩
+  rcases H.binaryGrid_structure G with ⟨_, hdisj, _, _, _⟩
   -- The structure theorem's second component gives pairwise disjointness or equality
   exact hdisj n S₁ S₂ hS₁ hS₂
 
@@ -237,7 +256,7 @@ lemma HaarSystem.nodesAtDeepness_is_partition
     (⋃ S ∈ H.nodesAtDeepness G n, S) = Set.univ ∧
     (∀ S₁ S₂, S₁ ∈ H.nodesAtDeepness G n → S₂ ∈ H.nodesAtDeepness G n → S₁ ≠ S₂ → Disjoint S₁ S₂) ∧
     (∀ S ∈ H.nodesAtDeepness G n, 0 < G.μ S) := by
-  obtain ⟨_, hdisj, hcover, _, _, _, _⟩ := H.binaryGrid_structure G
+  obtain ⟨_, hdisj, hcover, _, _⟩ := H.binaryGrid_structure G
   refine ⟨?_, ?_, ?_⟩
   · exact hcover n
   · intro S₁ S₂ hS₁ hS₂ hne
@@ -258,7 +277,7 @@ lemma HaarSystem.nodesAtDeepness_finite
         simp [H.nodesAtDeepness_zero_eq_singleton G]
     | succ m ih =>
         classical
-        obtain ⟨_, _, _, _, _, hnode_split, _⟩ := H.binaryGrid_structure G
+        obtain ⟨_, _, _, _, hnode_split⟩ := H.binaryGrid_structure G
         let parents : Finset (Set α) := ih.toFinset
         have hsplit_exists :
             ∀ S, S ∈ parents →
@@ -269,11 +288,14 @@ lemma HaarSystem.nodesAtDeepness_finite
                 S = AB.1 ∪ AB.2 := by
           intro S hS
           have hSnode : S ∈ H.nodesAtDeepness G m := ih.mem_toFinset.mp hS
-          rcases hnode_split m S hSnode with
-            ⟨_i, p, _hiS, _hp, _hS_eq, hA_mem, hB_mem, hA_sub, hB_sub, hAB_union, _hAB_disj⟩
-          exact ⟨(UnbalancedHaarWavelet.branchSupport p.1,
-            UnbalancedHaarWavelet.branchSupport p.2),
-            hA_mem, hB_mem, hA_sub, hB_sub, hAB_union⟩
+          rcases hnode_split m S hSnode with hdeg | hbin
+          · rcases hdeg with ⟨C, hC, hCeq, _⟩
+            exact ⟨(C, C), hC, hC, by rw [hCeq], by rw [hCeq], by rw [hCeq]⟩
+          · rcases hbin with ⟨i, _hiDeep, _hiS, _hne, hA_mem, hB_mem,
+              hA_sub, hB_sub, hAB_union, _hAB_disj⟩
+            exact ⟨(UnbalancedHaarWavelet.branchSupport i.branch.1.1,
+              UnbalancedHaarWavelet.branchSupport i.branch.1.2),
+              hA_mem, hB_mem, hA_sub, hB_sub, hAB_union⟩
         let childPair := fun S hS => Classical.choose (hsplit_exists S hS)
         let children : Finset (Set α) :=
           parents.biUnion fun S =>
