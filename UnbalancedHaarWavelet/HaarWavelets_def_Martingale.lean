@@ -1641,10 +1641,20 @@ theorem HaarSystem.martingaleDiff_martingaleFromPartition_succ_eq_zero_or_projec
     rcases hdeg with ⟨hP_succ, hzero⟩
     refine ⟨hP_succ, ?_⟩
     simpa [MeasureTheory.martingaleDiff, hzero]
-	  · right
-	    rcases hbin with ⟨i, hiDeep, hiP, hproj⟩
-	    refine ⟨i, hiDeep, hiP, ?_⟩
-	    simpa [MeasureTheory.martingaleDiff, hproj]
+  · right
+    rcases hbin with ⟨i, hiDeep, hiP, hproj⟩
+    refine ⟨i, hiDeep, hiP, ?_⟩
+    simpa [MeasureTheory.martingaleDiff, hproj]
+
+/-- At time zero, Burkholder's `martingaleDiff` is the initial value of the partition
+martingale. -/
+theorem HaarSystem.martingaleDiff_martingaleFromPartition_zero
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (f : α → ℝ) :
+    MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) 0 =
+      H.martingaleFromPartition G f 0 := by
+  rfl
 
 /-- Orthogonal projection coefficient of a finite Haar-wavelet sum onto one of its terms. -/
 theorem HaarSystem.projectionCoeff_finite_wavelet_sum_eq
@@ -2172,5 +2182,212 @@ theorem HaarSystem.eLpNorm_finite_wavelet_sum_le_Burkholder
     _ = ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
           MeasureTheory.eLpNorm (fun x => ∑ i ∈ s, a i * H.wavelet G i x) p G.μ := by
       rfl
+
+/--
+Burkholder estimate for a finite Haar sum after adding a constant term.
+
+This is the affine version of the previous bound: besides the wavelet sum, we
+allow an extra constant coefficient (`a0`) and its sign factor (`c0`) with
+`|c0| ≤ 1`.
+-/
+theorem HaarSystem.eLpNorm_finite_wavelet_sum_le_Burkholder_2
+    (G : Grid (α := α)) [DecidableEq (Set α)]
+    (H : HaarSystem (G := G))
+    (p : ENNReal) (hp_one : 1 < p) (hfin : p ≠ ⊤)
+    (s : Finset H.Index) (a c : H.Index → ℝ) (a0 c0 : ℝ)
+    (hc : ∀ i, i ∈ s → |c i| ≤ 1) (hd : |c0| ≤ 1) :
+    MeasureTheory.eLpNorm (fun x => a0 * c0 + ∑ i ∈ s, c i * a i * H.wavelet G i x) p G.μ ≤
+      ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+        MeasureTheory.eLpNorm (fun x => a0 + ∑ i ∈ s, a i * H.wavelet G i x) p G.μ := by
+  letI : MeasureTheory.IsFiniteMeasure G.μ := G.isFinite
+  classical
+  let N := s.sup (fun i => i.deepness G H)
+  let g : α → ℝ := fun x => ∑ i ∈ s, a i * H.wavelet G i x
+  let f : α → ℝ := fun x => a0 + g x
+  have hN : ∀ i, i ∈ s → i.deepness G H ≤ N := by
+    intro i hi
+    exact Finset.le_sup (s := s) (f := fun j : H.Index => j.deepness G H) hi
+  let containingNode (n : ℕ) (x : α) : {S : Set α // S ∈ H.nodesAtDeepness G n} := by
+    let hex : ∃ S, S ∈ H.nodesAtDeepness G n ∧ x ∈ S := by
+      have hcover := (H.nodesAtDeepness_is_partition G n).1
+      have hx : x ∈ ⋃ S ∈ H.nodesAtDeepness G n, S := hcover ▸ Set.mem_univ x
+      simpa [Set.mem_iUnion, exists_prop] using hx
+    exact ⟨Classical.choose hex, (Classical.choose_spec hex).1⟩
+  have hcontaining_mem : ∀ n x, x ∈ (containingNode n x).1 := by
+    intro n x
+    dsimp [containingNode]
+    exact (Classical.choose_spec
+      (show ∃ S, S ∈ H.nodesAtDeepness G n ∧ x ∈ S by
+        have hcover := (H.nodesAtDeepness_is_partition G n).1
+        have hx : x ∈ ⋃ S ∈ H.nodesAtDeepness G n, S := hcover ▸ Set.mem_univ x
+        simpa [Set.mem_iUnion, exists_prop] using hx)).2
+  have hcontaining_eq_of_mem :
+      ∀ n {x : α} (S : {S : Set α // S ∈ H.nodesAtDeepness G n}),
+        x ∈ S.1 → containingNode n x = S := by
+    intro n x S hxS
+    have hxT : x ∈ (containingNode n x).1 := hcontaining_mem n x
+    rcases H.nodesAtDeepness_eq_or_disjoint G n (containingNode n x).1 S.1
+        (containingNode n x).2 S.2 with hEq | hDisj
+    · exact Subtype.ext hEq
+    · exact (Set.disjoint_left.mp hDisj hxT hxS).elim
+  let w : ℕ → α → ℝ
+    | 0, _ => c0
+    | n + 1, x =>
+        let P := containingNode n x
+        if hbin : ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = P.1 then
+          let j := H.indexOfBinaryNode G hbin
+          if hj : j ∈ s then c j else 0
+        else 0
+  have hwv : ∀ i, i ∈ s → ∀ x, x ∈ i.branchSupport G H →
+      w (i.deepness G H + 1) x = c i := by
+    intro i hi x hx
+    have hibranch_mem : i.branchSupport G H ∈ H.nodesAtDeepness G (i.deepness G H) := by
+      simpa using H.branchSupport_mem_nodesAtDeepness G i
+    have hP_eq : containingNode (i.deepness G H) x = ⟨i.branchSupport G H, hibranch_mem⟩ :=
+      hcontaining_eq_of_mem (i.deepness G H) ⟨i.branchSupport G H, hibranch_mem⟩ hx
+    let hbin : ∃ j : H.Index, j.deepness G H = i.deepness G H ∧
+        j.branchSupport G H = i.branchSupport G H := ⟨i, rfl, rfl⟩
+    let j := H.indexOfBinaryNode G hbin
+    have hj_eq : j = i := by
+      by_contra hij
+      exact H.ne_of_branchSupport_eq_false G hij
+        (H.indexOfBinaryNode_branchSupport G hbin)
+    simp [w, hP_eq, hbin, j, hj_eq, hi]
+  have hw0 : ∀ S, S ∈ H.nodesAtDeepness G 0 →
+      ∃ d : ℝ, Set.EqOn (w 0) (fun _ => d) S := by
+    intro S hS
+    refine ⟨c0, ?_⟩
+    intro x hx
+    simp [w]
+  have hwpred : ∀ n S, S ∈ H.nodesAtDeepness G n →
+      ∃ d : ℝ, Set.EqOn (w (n + 1)) (fun _ => d) S := by
+    intro n S hS
+    let hbinProp : Prop := ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = S
+    refine ⟨if hbin : hbinProp then
+        let j := H.indexOfBinaryNode G hbin
+        if hj : j ∈ s then c j else 0
+      else 0, ?_⟩
+    intro x hx
+    have hP_eq : containingNode n x = ⟨S, hS⟩ := hcontaining_eq_of_mem n ⟨S, hS⟩ hx
+    simp [w, hP_eq, hbinProp]
+  have hstrong : MeasureTheory.IsStronglyPredictable (H.mathlibFiltration G) w := by
+    rcases HaarSystem.exists_filtration_martingale_average G H with ⟨_, _, hpredictable⟩
+    exact hpredictable w hw0 hwpred
+  have hmart : MeasureTheory.Martingale (H.martingaleFromPartition G f)
+      (H.mathlibFiltration G) G.μ := by
+    refine H.martingaleFromPartition_martingale G f ?_
+    simpa [f, g] using (MeasureTheory.integrable_const a0).add (H.integrable_finite_wavelet_sum G s a)
+  have hLp : ∀ n, MeasureTheory.MemLp (H.martingaleFromPartition G f n) p G.μ := by
+    intro n
+    exact H.martingaleFromPartition_memLp G f p n
+  have hbound : ∀ n, ∀ᵐ x ∂G.μ, |w n x| ≤ 1 := by
+    intro n
+    cases n with
+    | zero =>
+        exact Filter.Eventually.of_forall (fun x => by simpa [w] using hd)
+    | succ n =>
+        exact Filter.Eventually.of_forall (fun x => by
+          let P := containingNode n x
+          by_cases hbin : ∃ i : H.Index, i.deepness G H = n ∧ i.branchSupport G H = P.1
+          · let j := H.indexOfBinaryNode G hbin
+            by_cases hj : j ∈ s
+            · simpa [w, P, hbin, j, hj] using hc j hj
+            · simp [w, P, hbin, j, hj]
+          · simp [w, P, hbin])
+  have hzero_g : H.martingaleFromPartition G g 0 = fun _ => 0 := by
+    simpa [g, H.martingaleDiff_martingaleFromPartition_zero] using
+      (H.martingaleDiff_martingaleFromPartition_finite_wavelet_sum_eq_by_level G s a 0) 0 (by simp)
+  have hMf0 : H.martingaleFromPartition G f 0 = fun _ => a0 := by
+    rw [H.martingaleFromPartition_add_const G g (H.integrable_finite_wavelet_sum G s a) a0 0]
+    ext x
+    simp [f, g, hzero_g]
+  have hsucc_diff : ∀ n,
+      MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) (n + 1) =
+        MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) (n + 1) := by
+    intro n
+    funext x
+    rw [MeasureTheory.martingaleDiff, MeasureTheory.martingaleDiff]
+    rw [H.martingaleFromPartition_add_const G g (H.integrable_finite_wavelet_sum G s a) a0 (n + 1)]
+    rw [H.martingaleFromPartition_add_const G g (H.integrable_finite_wavelet_sum G s a) a0 n]
+    change (a0 + H.martingaleFromPartition G g (n + 1) x) -
+        (a0 + H.martingaleFromPartition G g n x) =
+      H.martingaleFromPartition G g (n + 1) x - H.martingaleFromPartition G g n x
+    ring
+  have htransform_g :
+      MeasureTheory.martingaleTransform w (H.martingaleFromPartition G g) (N + 1) =
+        fun x => ∑ i ∈ s, c i * a i * H.wavelet G i x := by
+    exact H.finite_wavelet_sum_eq_martingaleTransform G s a c g rfl w N hN hwv
+  have htransform :
+      MeasureTheory.martingaleTransform w (H.martingaleFromPartition G f) (N + 1) =
+        fun x => a0 * c0 + ∑ i ∈ s, c i * a i * H.wavelet G i x := by
+    funext x
+    have hzero_diff_x :
+        MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) 0 x = 0 := by
+      simp [H.martingaleDiff_martingaleFromPartition_zero, hzero_g]
+    have hzero_diff_f :
+        MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) 0 x = a0 := by
+      simp [H.martingaleDiff_martingaleFromPartition_zero, hMf0]
+    have htail :
+        ∑ k ∈ Finset.range (N + 1),
+          w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) (k + 1) =
+        ∑ k ∈ Finset.range (N + 1),
+          w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) (k + 1) := by
+      refine Finset.sum_congr rfl ?_
+      intro n hn
+      simp [hsucc_diff n]
+    have htransform_g_tail :
+        MeasureTheory.martingaleTransform w (H.martingaleFromPartition G g) (N + 1) x =
+          (∑ k ∈ Finset.range (N + 1),
+            w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) (k + 1)) x := by
+      rw [MeasureTheory.martingaleTransform, Finset.sum_range_succ']
+      change
+        ((∑ k ∈ Finset.range (N + 1),
+            w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) (k + 1)) +
+          w 0 * MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) 0) x = _
+      simp [w, hzero_diff_x]
+    calc
+      MeasureTheory.martingaleTransform w (H.martingaleFromPartition G f) (N + 1) x =
+          (∑ k ∈ Finset.range (N + 1),
+            w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) (k + 1)) x +
+              c0 * a0 := by
+        rw [MeasureTheory.martingaleTransform, Finset.sum_range_succ']
+        change
+          ((∑ k ∈ Finset.range (N + 1),
+              w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) (k + 1)) +
+            w 0 * MeasureTheory.martingaleDiff (H.martingaleFromPartition G f) 0) x = _
+        simp [w, hzero_diff_f, mul_comm]
+      _ =
+          (∑ k ∈ Finset.range (N + 1),
+            w (k + 1) * MeasureTheory.martingaleDiff (H.martingaleFromPartition G g) (k + 1)) x +
+              c0 * a0 := by
+        rw [congrFun htail x]
+      _ = a0 * c0 + MeasureTheory.martingaleTransform w (H.martingaleFromPartition G g) (N + 1) x := by
+        rw [htransform_g_tail]
+        ring
+      _ = a0 * c0 + ∑ i ∈ s, c i * a i * H.wavelet G i x := by
+        rw [congrFun htransform_g x]
+  have hself_g : H.martingaleFromPartition G g (N + 1) = g := by
+    refine H.martingaleFromPartition_eq_self_of_finite_wavelet_sum_const_on_nodes G s a (N + 1) ?_
+    intro i hi P hP
+    exact H.wavelet_eqOn_nodesAtDeepness_of_deepness_succ_le G i
+      (Nat.succ_le_succ (hN i hi)) P hP
+  have hself : H.martingaleFromPartition G f (N + 1) = f := by
+    rw [H.martingaleFromPartition_add_const G g (H.integrable_finite_wavelet_sum G s a) a0 (N + 1)]
+    rw [hself_g]
+  calc
+    MeasureTheory.eLpNorm (fun x => a0 * c0 + ∑ i ∈ s, c i * a i * H.wavelet G i x) p G.μ =
+        MeasureTheory.eLpNorm
+          (MeasureTheory.martingaleTransform w (H.martingaleFromPartition G f) (N + 1)) p G.μ := by
+      rw [htransform]
+    _ ≤ ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+          MeasureTheory.eLpNorm (H.martingaleFromPartition G f (N + 1)) p G.μ := by
+      exact (MeasureTheory.Lp_Burkholder_inequality_martingaleTransform
+        p α G.μ (H.mathlibFiltration G) w (H.martingaleFromPartition G f)
+        hp_one hfin hstrong hmart hLp hbound) (N + 1)
+    _ = ENNReal.ofReal (Burkholder.pStar p.toReal - 1) * MeasureTheory.eLpNorm f p G.μ := by
+      rw [hself]
+    _ = ENNReal.ofReal (Burkholder.pStar p.toReal - 1) *
+          MeasureTheory.eLpNorm (fun x => a0 + ∑ i ∈ s, a i * H.wavelet G i x) p G.μ := by
+      dsimp [f, g]
 
 end UnbalancedHaarWavelet
